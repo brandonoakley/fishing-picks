@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHours, lightMix, outlook, weatherFactors } from '../js/hourly.js';
-import { hourText, outlookText } from '../js/format.js';
+import { hourText, outlookText, placeText } from '../js/format.js';
+import { WATERS } from '../js/data.js';
 import { scorePick } from '../js/score.js';
 
 const H = 3600e3, D = 24 * H;
@@ -15,14 +16,15 @@ const weather = ({ c = 25, hour = () => ({}) } = {}) => ({
 });
 const steady = cfs => range(-30, 1, n => ({ time: NOW + n * H, cfs }));
 const rivers = { readings: {}, flow: { '05464500': steady(5000), '05453520': steady(2000), '05421740': steady(1200), '05416900': steady(400) } };
-const build = (over, filters) => buildHours({ weather: weather(over), rivers, dnr: null, now: NOW }, filters);
+const load = (over, filters) => buildHours({ weather: weather(over), rivers, dnr: null, now: NOW }, filters);
+const build = (over, filters) => load(over, filters).all;
 
 test('48 hours in a row, from the one we are in', () => {
   const hours = build();
   assert.equal(hours.length, 48);
   assert.deepEqual(hours.map(h => h.start), range(0, 48, i => TODAY + (12 + i) * H));
   assert.ok(hours.every(h => h.score > 0 && h.score <= 100 && h.pick && !h.weather.length));
-  assert.deepEqual(buildHours({ weather: null, rivers, dnr: null, now: NOW }), []);
+  assert.deepEqual(buildHours({ weather: null, rivers, dnr: null, now: NOW }), { all: [], places: [] });
 });
 test('light shares always add up to 1, and move gradually', () => {
   const { days } = weather();
@@ -66,7 +68,7 @@ test('filters pick the fish and access', () => {
 test('65 or more is Go only with a good DNR report', () => {
   const fish = ['WAE', 'CCF', 'LMB', 'BLC', 'BLG'].map(code => ({ code, name: code, rating: 'Excellent', comment: null, date: '2026-07-14' }));
   const entry = { ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: '2026-07-14', fish };
-  const hours = buildHours({ weather: weather(), rivers, now: NOW, dnr: { waters: { PLC57: entry, MAC52: entry } } });
+  const hours = buildHours({ weather: weather(), rivers, now: NOW, dnr: { waters: { PLC57: entry, MAC52: entry } } }).all;
   assert.ok(hours.some(h => h.label === 'Go'));
   assert.ok(build().every(h => h.label !== 'Go'));
   assert.ok(build().some(h => h.label === 'Good'));
@@ -79,9 +81,33 @@ test('the top line compares now with later', () => {
   assert.equal(say([80, 82, 60]), 'Nothing in the next 48 hours is clearly better than now.');
   assert.equal(say([20, 21, 35]), 'Nothing reaches 45 in the next 48 hours. The least bad hour is 9 PM (35).');
   assert.equal(say([null, 60]), 'Best at 8 PM (60).');
+  assert.equal(placeText(outlook(hours([20, 21, 35])), TODAY + 19 * H), 'Best: 9 PM (35)');
+  assert.equal(placeText(outlook(hours([80, 82, 60])), TODAY + 19 * H), 'About as good now as it gets');
   assert.equal(outlook(hours([null, null])), null);
 });
 test('hour names', () => {
   assert.equal(hourText(TODAY + 13 * H, NOW), '1 PM');
   assert.equal(hourText(TODAY + 24 * H, NOW), 'Thu midnight');
+});
+test('each water gets its own 48 hours, best first, and the overall graph is the best of them', () => {
+  const { all, places } = load();
+  assert.deepEqual(places.map(p => p.water.code).sort(), WATERS.map(w => w.code).sort());
+  assert.ok(places.every(p => p.open && p.hours.length === 48 && p.hours.every(h => h.pick.water === p.water)));
+  assert.ok(places.every((p, i) => !i || places[i - 1].best >= p.best));
+  all.forEach((hour, i) => assert.equal(hour.score, Math.max(...places.map(p => p.hours[i].score))));
+});
+test('waters follow the fish and access filters', () => {
+  const codes = filters => load({}, filters).places.map(p => p.water.code);
+  assert.deepEqual(codes({ access: 'boat' }).sort(), WATERS.filter(w => w.boat).map(w => w.code).sort());
+  assert.ok(!codes({ access: 'shore' }).includes('COR52'));
+  assert.ok(!codes({ species: 'crappie' }).includes('RMR28'));
+});
+test('a water with nothing to fish goes last, with its own reason', () => {
+  const high = { ...rivers, flow: { ...rivers.flow, '05416900': steady(900) } };
+  const last = buildHours({ weather: weather(), rivers: high, dnr: null, now: NOW }).places.at(-1);
+  assert.deepEqual([last.water.code, last.open, last.hours[0].score, last.hours[0].reason], ['RMR28', false, 0, 'River is very high']);
+  const ramp = { waters: { COR52: { ice: null, ramp: 'Closed', waterTempF: null, comment: null, date: null, fish: [] } } };
+  const boat = buildHours({ weather: weather(), rivers, dnr: ramp, now: NOW }, { access: 'boat' }).places;
+  assert.equal(boat.at(-1).water.code, 'COR52');
+  assert.equal(boat.at(-1).hours[0].reason, 'Boat ramp is closed');
 });

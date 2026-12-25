@@ -2,15 +2,15 @@ import { SPECIES, WATERS } from './data.js';
 import { loadAll } from './sources.js';
 import { buildPicks, groupPicks } from './picks.js';
 import { HOURS_SHOWN, buildHours, outlook } from './hourly.js';
-import { drawChart, hourAt, levelOf } from './chart.js';
+import { drawChart, drawSmallChart, hourAt, levelOf } from './chart.js';
 import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
   STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
-  hourText, outlookText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
+  hourText, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
 } from './format.js';
 
-const MIN = 60e3, HOUR = 60 * MIN;
+const MIN = 60e3;
 const $ = id => document.getElementById(id);
 
 function el(tag, props, ...children) {
@@ -24,7 +24,8 @@ function fill(box, ...children) {
   const next = box.cloneNode(false);
   next.append(...children.flat().filter(c => c != null));
   if (next.isEqualNode(box)) return;
-  const focused = box.contains(document.activeElement) ? document.activeElement : null;
+  const active = document.activeElement;
+  const focused = box !== active && box.contains(active) ? active : null;
   box.replaceChildren(...next.childNodes);
   if (focused) ($(focused.id) ?? box.closest('section').querySelector('h2')).focus({ preventScroll: true });
 }
@@ -43,7 +44,7 @@ const logged = new Map(); // picks logged since the page opened, so they can be 
 let data = { weather: null, weatherAt: null, rivers: { readings: {}, flow: {} }, dnr: null, errors: {} };
 let started = 0, finished = 0, startedAt = 0; // loads, numbered in the order they began
 let showAllReviews = false;
-let chosenHour = null; // the start of the hour picked on the graph; null follows the clock
+let showAllPlaces = false;
 let deleting = null; // the trip waiting for a yes
 let copied = null; // the text last copied or offered for copying
 
@@ -97,15 +98,14 @@ function card({ lead, also }, now) {
     el('p', {}, `Confidence: ${lead.confidence}`));
 }
 
-function hourDetail({ start, score, label, pick, reason, weather }, now) {
+function hourDetail({ start, score, label, pick, reason, weather }, now, place) {
   const time = start <= now ? 'Now' : hourText(start, now);
   const { water, speciesId, mode, reasons, warnings, shoreOnly, boatOnly } = pick ?? {};
-  const top = el('p', { className: 'top' }, el('span', {}, time),
-    label ? el('span', { className: 'label' }, `${score} ${label}`) : null);
+  const top = el('p', { className: 'top' }, el('span', {}, time), scoreChip({ score, label }));
   if (!pick) return el('article', { className: label ? 'bad' : 'home' }, top, el('p', {}, `${reason}.`));
   return el('article', { className: levelOf(score) },
     top,
-    el('h3', {}, `Best bet: ${water.name}, ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
+    el('h3', {}, `${place ? 'Best fish: ' : `Best bet: ${water.name}, `}${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
     shoreOnly || boatOnly ? el('p', {}, el('strong', {}, boatOnly ? 'Boat only' : 'Shore only')) : null,
     water.rule ? el('p', {}, water.rule) : null,
     warnings.map(warning),
@@ -113,28 +113,94 @@ function hourDetail({ start, score, label, pick, reason, weather }, now) {
     weather.length ? el('p', {}, `Fish activity ${pick.score}. Weather takes off ${pick.score - score}.`) : null);
 }
 
+// A scrolling graph with one hour chosen, and that hour's details below it.
+function createGraph(id, chart, detail, place) {
+  let chosen = null, hours = []; // chosen is the start of an hour; null follows the clock
+  function draw(next, now) {
+    hours = next;
+    const found = hours.findIndex(h => h.start === chosen), index = Math.max(0, found);
+    if (found < 1) chosen = null;
+    const { start, score, label, reason } = hours[index];
+    fill(chart, drawChart(hours, index, now, id));
+    chart.ariaValueNow = index;
+    chart.ariaValueText = [index ? hourText(start, now) : 'Now', score !== null && `score ${score}, ${label}`, reason]
+      .filter(Boolean).join(', ');
+    fill(detail, hourDetail(hours[index], now, place));
+  }
+  function choose(index) {
+    chosen = hours[Math.min(HOURS_SHOWN - 1, Math.max(0, index))].start;
+    draw(hours, Date.now());
+  }
+  chart.onclick = event => choose(hourAt(event.clientX - chart.getBoundingClientRect().left));
+  chart.onkeydown = event => {
+    const at = Number(chart.ariaValueNow);
+    const to = { ArrowRight: at + 1, ArrowUp: at + 1, ArrowLeft: at - 1, ArrowDown: at - 1,
+      PageUp: at + 6, PageDown: at - 6, Home: 0, End: HOURS_SHOWN - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    choose(to);
+    chart.querySelector('.dot').scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  return draw;
+}
+
+const scoreChip = ({ score, label }) =>
+  label ? el('span', { className: `label ${levelOf(score)}` }, `${score} ${label}`) : null;
+
+// Each water keeps its own elements, so a redraw leaves it open and scrolled where it was.
+const placeRows = new Map(WATERS.map(({ code, name }) => {
+  const summary = el('summary', {}), detail = el('div', {});
+  const chart = el('div', { className: 'hours-chart', role: 'slider', tabIndex: 0,
+    ariaLabel: `Score by hour at ${name}, next 48 hours`, ariaValueMin: 0, ariaValueMax: HOURS_SHOWN - 1 });
+  const row = el('details', { className: 'place' }, summary, el('div', { className: 'hours-scroll' }, chart), detail);
+  const drawGraph = createGraph(code, chart, detail, true);
+  let hours = [];
+  // Closed graphs aren't drawn.
+  const drawOpen = now => { if (row.open) drawGraph(hours, now); };
+  row.ontoggle = () => drawOpen(Date.now());
+  return [code, { row, draw(next, now) {
+    hours = next;
+    const view = outlook(hours);
+    fill(summary,
+      el('p', { className: 'top' }, el('span', {}, name), scoreChip(hours[0])),
+      el('p', { className: 'best' }, view ? placeText(view, now) : `${hours[0].reason}.`),
+      drawSmallChart(hours, `${code}-small`));
+    drawOpen(now);
+  } }];
+}));
+
+function drawPlaces(places, now) {
+  $('places').hidden = !places.length;
+  const open = places.filter(p => p.open), none = places.filter(p => !p.open);
+  const shown = open.slice(0, showAllPlaces ? open.length : 5);
+  const rows = shown.map(({ water, hours }) => {
+    const { row, draw } = placeRows.get(water.code);
+    draw(hours, now);
+    return row;
+  });
+  // Moving a row loses its scroll and focus, so only when the order changes.
+  const list = $('place-list');
+  if (rows.length !== list.children.length || rows.some((row, i) => row !== list.children[i])) list.replaceChildren(...rows);
+  fill($('place-more'), open.length > shown.length
+    ? button('places-all', `Show all locations (${open.length})`, () => { showAllPlaces = true; draw(); }) : null);
+  $('place-none').hidden = !none.length;
+  fill($('place-none-title'), `No hours to fish (${none.length})`);
+  fill($('place-none-list'), none.map(({ water, hours }) => el('li', {}, `${water.name}: ${hours[0].reason}`)));
+}
+
+const drawAllGraph = createGraph('all', $('hours-chart'), $('hours-detail'));
+
 function drawHours(now) {
-  const hours = buildHours({ ...data, now }, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
-  $('hours').hidden = !hours.length;
-  if (!hours.length) return;
-  const found = hours.findIndex(h => h.start === chosenHour), index = Math.max(0, found);
-  if (found < 0) chosenHour = null;
-  const view = outlook(hours), current = hours[0], chosen = hours[index];
+  const { all, places } = buildHours({ ...data, now }, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
+  drawPlaces(places, now);
+  $('hours').hidden = !all.length;
+  if (!all.length) return;
+  const view = outlook(all), current = all[0];
   fill($('hours-now'),
     el('h2', { tabIndex: -1 }, current.score === null ? 'Now: no score' : `Now: ${current.score}`,
       current.label ? el('span', { className: `label ${levelOf(current.score)}` }, current.label) : null),
     el('p', {}, view ? outlookText(view, now) : `${current.reason}.`));
-  fill($('hours-chart'), drawChart(hours, index, now));
-  $('hours-chart').ariaValueNow = index;
-  $('hours-chart').ariaValueText = `${index ? hourText(chosen.start, now) : 'Now'}, ${[chosen.score !== null && `score ${chosen.score}, ${chosen.label}`, chosen.reason].filter(Boolean).join(', ')}`;
-  fill($('hours-detail'), hourDetail(chosen, now));
-}
-
-function chooseHour(index) {
-  const first = Math.floor(Date.now() / HOUR) * HOUR;
-  const to = Math.min(HOURS_SHOWN - 1, Math.max(0, index));
-  chosenHour = to ? first + to * HOUR : null;
-  drawHours(Date.now());
+  drawAllGraph(all, now);
 }
 
 function drawHeadline(state, groups, unchecked, loading, now) {
@@ -330,18 +396,6 @@ $('baseline-form').onsubmit = event => {
   answerBaseline(Number($('baseline-count').value));
 };
 $('baseline-skip').onclick = () => answerBaseline(null);
-
-$('hours-chart').onclick = event =>
-  chooseHour(hourAt(event.clientX - $('hours-chart').getBoundingClientRect().left));
-$('hours-chart').onkeydown = event => {
-  const now = Number($('hours-chart').ariaValueNow);
-  const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1,
-    PageUp: now + 6, PageDown: now - 6, Home: 0, End: HOURS_SHOWN - 1 }[event.key];
-  if (to === undefined) return;
-  event.preventDefault();
-  chooseHour(to);
-  $('hours-chart').querySelector('.dot').scrollIntoView({ block: 'nearest', inline: 'center' });
-};
 
 $('more').ontoggle = draw;
 

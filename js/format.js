@@ -91,6 +91,8 @@ export function outlookText({ sooner, later, worthIt }, now) {
   return `${sooner ? `Better at ${when(sooner)}. ` : ''}Best at ${when(later)}.`;
 }
 
+export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)} (${later.score})` : 'About as good now as it gets';
+
 export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline }) {
   const picks = [['Go', goCaught, goTotal], ['Maybe', maybeCaught, maybeTotal]].filter(([, , total]) => total)
     .map(([label, caught, total], i) => `${label} picks: ${i ? '' : 'caught fish on '}${caught} of ${total}.`);
