@@ -1,7 +1,7 @@
 import { SPECIES } from './data.js';
 
 const HOUR = 3600e3;
-const GO = 65, MAYBE = 45;
+export const GO = 65, MAYBE = 45;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 export const RATINGS = { Excellent: 95, Good: 80, Fair: 55, Slow: 25 };
@@ -44,10 +44,13 @@ export function reportWeight(ageDays) {
   return Math.max(0, .5 * (1 - Math.max(0, ageDays) / 21));
 }
 
+// light is one part of the day, or a mix such as { dawn: .5, day: .5 }.
 export function scorePick({ speciesId, c, light, cloudPct, abundance, river, report }) {
   const species = SPECIES[speciesId];
   const temperature = interpolate(species.temp, c);
-  const lightValue = species.light[light] + (light === 'day' ? species.cloudBonus * cloudPct / 100 : 0);
+  const mix = typeof light === 'string' ? { [light]: 1 } : light;
+  const lightValue = Object.entries(mix).reduce((sum, [part, share]) =>
+    sum + share * (species.light[part] + (part === 'day' ? species.cloudBonus * cloudPct / 100 : 0)), 0);
   const science = Math.min(100, 100 * temperature * lightValue * abundance * river);
 
   const factor = (id, value) => ({ id, value, good: value > .75, effect: Math.abs(value - .75) });

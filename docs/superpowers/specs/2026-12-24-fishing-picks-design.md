@@ -94,6 +94,24 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
 - **Filters:** species, shore or boat, and when you can go (any day, weekends, or evenings and weekends). The page remembers the choices.
 - Labels use words as well as color. Text is large, and buttons are easy to tap.
 
+## Hourly graph
+
+Added December 24, 2026. The owner asked for an hourly score over the next 48 hours, drawn as a line graph, red for stay home to green for fish **(D)**. The rest of this section is a proposal.
+
+- **Top of the page:** the score now, then whether a later hour is at least 5 points better. If nothing reaches 45, it says so.
+- **Each hour's score** is the best water and fish for that hour, following the fish and access filters but not "When." It uses the pick score, with light blended over the 2 hours around each boundary, then multiplied by the weather factors below. Cards don't use the weather factors, so an hour can score lower than its card; the detail under the graph shows both parts.
+- **Colors and labels:** red under 45 (Stay home), amber from 45 (Maybe), green from 65. Green says "Go" only when the pick meets the Go rule, otherwise "Good."
+- **Blocked hours** (lightning, very high rivers, ice) score 0 with the reason. Hours with a missing forecast are gaps.
+- Hours aren't saved for the trip log.
+
+| Weather | Points (value, then factor), straight line between |
+|---|---|
+| Gusts, mph | 15: 1, 25: .85, 35: .60, 45: .30 |
+| Feels like, °F | -10: .40, 10: .70, 32: .90, 50: 1, 88: 1, 100: .75 |
+| Rain or snow | light .92, moderate .80, heavy or freezing .60 |
+
+**These factors are judgment.** They describe comfort for the person fishing, not whether fish bite.
+
 ## Waters
 
 All are roughly within 45 minutes of Cedar Rapids, except the two at Delhi, which are a little farther. Species come from the DNR's page for each water. Abundance is how common the fish is there: strong 1.0, moderate 0.85, low or unknown 0.65.

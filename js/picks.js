@@ -100,10 +100,11 @@ function mostFrequent(reasons) {
   return reasons.reduce((best, r) => count(r) > count(best) ? r : best, reasons[0]);
 }
 
-export function buildPicks({ weather, rivers, dnr, now }) {
+// Scores the parts of each day, or the given windows. A window's mix, if it has one, blends its light.
+export function buildPicks({ weather, rivers, dnr, now, windows: given }) {
   const { days, air, hours } = weather ?? { days: [], air: [], hours: [] };
   const today = startOf(dateOf(now), air);
-  const windows = windowsFor(days, now).map(window => {
+  const windows = (given ?? windowsFor(days, now)).map(window => {
     // Gusts and storms are stamped at the end of the hour they cover, so the entry closing the last hour counts too.
     const inside = hours.filter(h => h.time < window.end + HOUR && h.time > window.start - HOUR);
     const needed = Math.ceil(window.end / HOUR) - Math.floor(window.start / HOUR) + 1;
@@ -113,7 +114,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
       hoursAhead: Math.max(0, window.start - now) / HOUR,
     };
   });
-  const picks = [], notRecommended = [], alsoReported = [];
+  const picks = [], notRecommended = [], alsoReported = [], refused = [];
   let unchecked = 0;
 
   for (const water of WATERS) {
@@ -147,6 +148,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
       if (refusal) {
         if (refusal === NO_FORECAST) unchecked++;
         refusals.push(refusal);
+        refused.push({ water, window, reason: refusal, missing: refusal === NO_FORECAST });
         continue;
       }
       allowed = true;
@@ -155,7 +157,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
       for (const speciesId of scored) {
         const { report, dnrReport, dnrTip } = reports[speciesId];
         const { light } = window;
-        const { score, factors } = scorePick({ speciesId, c, light, cloudPct, abundance: water.fish[speciesId],
+        const { score, factors } = scorePick({ speciesId, c, light: window.mix ?? light, cloudPct, abundance: water.fish[speciesId],
           river: riverFactor(speciesId, changePct, hoursAhead), report });
         picks.push({
           id: `${water.code}|${speciesId}|${window.start}`,
@@ -170,7 +172,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
     }
     if (!allowed) notRecommended.push({ water, reason: mostFrequent(refusals) ?? NO_FORECAST });
   }
-  return { picks, notRecommended, alsoReported, unchecked };
+  return { picks, notRecommended, alsoReported, unchecked, refused };
 }
 
 const isWeekend = time => new Date(dateOf(time)).getUTCDay() % 6 === 0;
@@ -178,12 +180,15 @@ const isWeekend = time => new Date(dateOf(time)).getUTCDay() % 6 === 0;
 const sooner = (a, b) => a.window.start - b.window.start;
 const goFirst = (a, b) => (b.label === 'Go') - (a.label === 'Go') || b.score - a.score || sooner(a, b);
 
-export function groupPicks(picks, { species = 'any', access = 'any', when = 'any' } = {}) {
-  const wanted = ({ water, speciesId, window, mode, shoreOnly }) =>
-    (species === 'any' || speciesId === species)
-    && (access !== 'boat' || (water.boat && !shoreOnly && mode !== 'ice'))
-    && (access !== 'shore' || water.shore || mode === 'ice')
-    && (when === 'any' || isWeekend(window.start) || (when === 'evenings' && ['dusk', 'night'].includes(window.id)));
+// The fish and access filters, without the days.
+export const matchesPlace = ({ water, speciesId, mode, shoreOnly }, { species = 'any', access = 'any' }) =>
+  (species === 'any' || speciesId === species)
+  && (access !== 'boat' || (water.boat && !shoreOnly && mode !== 'ice'))
+  && (access !== 'shore' || water.shore || mode === 'ice');
+
+export function groupPicks(picks, { species, access, when = 'any' } = {}) {
+  const wanted = pick => matchesPlace(pick, { species, access })
+    && (when === 'any' || isWeekend(pick.window.start) || (when === 'evenings' && ['dusk', 'night'].includes(pick.window.id)));
 
   const groups = new Map();
   for (const pick of picks.filter(wanted).sort(goFirst)) {
