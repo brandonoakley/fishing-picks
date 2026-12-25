@@ -55,11 +55,22 @@
 
   <section id="hours" hidden>
     <div id="hours-now" role="status" aria-live="polite"></div>
-    <div id="hours-scroll">
-      <div id="hours-chart" role="slider" tabindex="0" aria-label="Score by hour, next 48 hours" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0"></div>
+    <div class="hours-scroll">
+      <div id="hours-chart" class="hours-chart" role="slider" tabindex="0" aria-label="Score by hour, next 48 hours" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0"></div>
     </div>
     <p id="hours-hint">Scroll sideways for later hours. Tap one for details.</p>
     <div id="hours-detail"></div>
+  </section>
+
+  <section id="places" hidden>
+    <h2 tabindex="-1">Hourly by location</h2>
+    <p>The next 48 hours at each water, best first. Tap one for its hour-by-hour scores.</p>
+    <div id="place-list"></div>
+    <div id="place-more"></div>
+    <details id="place-none" hidden>
+      <summary id="place-none-title"></summary>
+      <ul id="place-none-list"></ul>
+    </details>
   </section>
 
   <section id="picks">
@@ -125,7 +136,7 @@
     <p>The score is a ranking, not a percent chance. It combines water temperature, time of day, how common the fish is in that water, and, on rivers, whether the water is rising or falling. Clouds raise walleye and bass scores by day. A DNR report counts for up to half, fading to nothing at 21 days old, but a Good or Excellent one never lowers a score.</p>
 
     <h3>Hourly scores</h3>
-    <p>The graph shows the best score at any water for each of the next 48 hours, for the fish and access you chose. It ignores the "When" filter. It starts from the same score as the picks, then takes points off for wind, cold, heat, rain and snow. So an hour can score lower than the pick below it. The amounts taken off are judgment, not research.</p>
+    <p>The graph shows the best score at any water for each of the next 48 hours, for the fish and access you chose. It ignores the "When" filter. It starts from the same score as the picks, then takes points off for wind, cold, heat, rain and snow. So an hour can score lower than the pick below it. Each water under "Hourly by location" is scored the same way, using its own best fish for the hour. The amounts taken off are judgment, not research.</p>
     <p>Red is under 45, Stay home. Green is 65 or more. Those hours say Good, or Go when a recent DNR report backs them up. An hour with no safe place to fish scores 0.</p>
 
     <h3>Go, Maybe and Stay home</h3>

@@ -102,6 +102,7 @@ Added December 24, 2026. The owner asked for an hourly score over the next 48 ho
 - **Each hour's score** is the best water and fish for that hour, following the fish and access filters but not "When." It uses the pick score, with light blended over the 2 hours around each boundary, then multiplied by the weather factors below. Cards don't use the weather factors, so an hour can score lower than its card; the detail under the graph shows both parts.
 - **Colors and labels:** red under 45 (Stay home), amber from 45 (Maybe), green from 65. Green says "Go" only when the pick meets the Go rule, otherwise "Good."
 - **Blocked hours** (lightning, very high rivers, ice) score 0 with the reason. Hours with a missing forecast are gaps.
+- **By location (D):** each water has its own graph under the overall one, scored the same way from its own best fish. Waters are ordered by their best hour. Five show at first, each as a small graph that opens to the full one. Waters with no hour to fish are listed with the reason.
 - Hours aren't saved for the trip log.
 
 | Weather | Points (value, then factor), straight line between |

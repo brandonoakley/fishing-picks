@@ -47,19 +47,32 @@ summary { min-height: 2.75rem; padding: .6rem 0; font-weight: 700; cursor: point
 
 #hours-now p { margin-bottom: .75rem; }
 #hours-now h2 .label { margin-left: .4rem; font-size: 1.1rem; }
-#hours-scroll { overflow-x: auto; border: 2px solid var(--line); border-radius: .5rem; }
-#hours-chart { width: max-content; cursor: pointer; }
-#hours-chart:focus-visible { outline-offset: -3px; }
-#hours-chart svg { display: block; }
-#hours-chart text { fill: var(--text); font-size: 15px; text-anchor: middle; }
-#hours-chart .score { font-weight: 700; }
-#hours-chart .line { fill: none; stroke: url(#heat); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-#hours-chart .area { fill: url(#shade); opacity: .3; }
-#hours-chart .chosen { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; }
-#hours-chart .dot { fill: var(--text); stroke: var(--bg); stroke-width: 2; }
+.hours-scroll { overflow-x: auto; border: 2px solid var(--line); border-radius: .5rem; }
+.hours-chart { width: max-content; cursor: pointer; }
+.hours-chart:focus-visible { outline-offset: -3px; }
+.hours-chart svg { display: block; }
+.hours-chart text { fill: var(--text); font-size: 15px; text-anchor: middle; }
+.hours-chart .score { font-weight: 700; }
+.line { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.area { opacity: .3; }
+.hours-chart .chosen { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; }
+.hours-chart .dot { fill: var(--text); stroke: var(--bg); stroke-width: 2; }
 .stop-bad { stop-color: var(--bad); }
 .stop-maybe { stop-color: var(--maybe); }
 .stop-go { stop-color: var(--go); }
+.small { display: block; width: 100%; height: 3.5rem; border-bottom: 1px solid var(--line); }
+.small .line { vector-effect: non-scaling-stroke; stroke-width: 3; }
+.place { border: 2px solid var(--line); border-radius: .5rem; margin-bottom: .75rem; }
+.place summary { padding: .6rem .75rem; list-style: none; }
+.place summary::-webkit-details-marker { display: none; }
+.place .top { align-items: baseline; gap: .5rem; margin: 0; }
+.place .label { white-space: nowrap; }
+.place .best { font-weight: 400; margin: .2rem 0 .4rem; }
+.place .best::before { content: "\25B8"; display: inline-block; width: 1.1rem; }
+.place[open] .best::before { content: "\25BE"; }
+.place[open] .small { display: none; }
+.place .hours-scroll { margin: 0 .75rem .75rem; }
+.place article { margin: 0 .75rem .75rem; }
 #hours-hint { margin: .3rem 0 .6rem; font-size: .9rem; }
 .bad { --level: var(--bad); }
 
