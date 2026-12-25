@@ -334,3 +334,128 @@ test('storage that cannot be read is not overwritten', () => {
   storage.getItem = get;
   assert.equal(t.trips().length, 2);
 });
+
+// Two tabs on one phone; each tab's writes can be made to fail.
+function twoTabs(initial) {
+  const storage = memory(initial);
+  const open = () => {
+    const tab = { full: false };
+    tab.log = createTrips({ getItem: storage.getItem, setItem: (k, v) => tab.full ? fail() : storage.setItem(k, v) });
+    return tab;
+  };
+  return { storage, a: open(), b: open() };
+}
+const oneTrip = () => twoTabs({ [KEY]: backup([trip()], { saved: [] }) });
+const stored = storage => JSON.parse(storage.data.get(KEY));
+const caughtById = trips => Object.fromEntries(trips.map(t => [t.id, t.caught]).sort());
+
+for (const [name, change] of [
+  ['remember', t => t.remember([pick()], SATURDAY - H)],
+  ['add', t => t.add(added)],
+  ['setFilters', t => t.setFilters({ species: 'bass' })],
+  ['setBaseline', t => t.setBaseline(4)],
+]) {
+  test(`an unsaved ${name} does not revert another tab's correction`, () => {
+    const { storage, a, b } = oneTrip();
+    a.full = true;
+    change(a.log);
+    a.full = false;
+    b.log.log('a', false);
+    assert.equal(a.log.trips().find(t => t.id === 'a').caught, false);
+    assert.equal(stored(storage).trips.find(t => t.id === 'a').caught, false);
+  });
+}
+
+test('a trip removed in another tab stays removed after a failed save', () => {
+  for (const change of [t => t.add(added), t => t.log('a', false), t => t.restore(backup([trip(), trip({ id: 'r' })]))]) {
+    const { storage, a, b } = oneTrip();
+    a.full = true;
+    change(a.log);
+    b.log.remove('a');
+    a.full = false;
+    a.log.trips();
+    assert.equal(stored(storage).trips.some(t => t.id === 'a'), false);
+  }
+});
+
+test('unsaved changes all survive until writes work again', () => {
+  const { storage, a, b } = oneTrip();
+  a.log.remember([pick()], SATURDAY - H);
+  a.full = true;
+  a.log.add(added);
+  a.log.log(pick().id, true);
+  a.log.undo('a');
+  b.log.add(added);
+  assert.equal(a.log.trips().length, 3);
+  assert.equal(a.log.persistent, false);
+  assert.deepEqual(stored(storage).trips.map(t => t.id).includes('a'), true);
+  a.full = false;
+  a.log.trips();
+  assert.equal(a.log.persistent, true);
+  const trips = stored(storage).trips;
+  assert.equal(trips.length, 3);
+  assert.equal(trips.some(t => t.id === 'a'), false);
+  assert.equal(trips.find(t => t.id === pick().id).caught, true);
+});
+
+test('an unsaved result survives another tab dropping the saved pick', () => {
+  const { storage, a, b } = twoTabs();
+  a.log.remember([pick()], SATURDAY - H);
+  a.full = true;
+  a.log.log(pick().id, true);
+  b.log.remember([], SATURDAY + 15 * D);
+  assert.deepEqual(stored(storage).saved, []);
+  a.full = false;
+  assert.equal(a.log.trips().length, 1);
+  assert.equal(stored(storage).trips.length, 1);
+});
+
+test('two tabs with failing writes lose no trip and revert no correction', () => {
+  let seed = 1;
+  const random = n => (seed = seed * 48271 % 2147483647) % n;
+  const apply = (trips, change) => {
+    const next = { ...trips };
+    if (change) change(next);
+    return next;
+  };
+  for (let run = 0; run < 300; run++) {
+    const { storage, a, b } = twoTabs();
+    const tabs = [a, b].map(tab => Object.assign(tab, { pending: [] }));
+    let truth = {}; // id -> caught, as storage should have it
+    const view = tab => tab.pending.reduce(apply, truth);
+    for (let step = 0; step < 25; step++) {
+      const tab = tabs[random(2)];
+      tab.full = random(3) === 0;
+      const ids = Object.keys(view(tab));
+      const id = ids[random(ids.length || 1)], caught = random(2) === 0;
+      const kind = id ? random(5) : 0;
+      let change = null;
+      if (kind === 0) {
+        const before = new Set(ids);
+        tab.log.add({ ...added, caught });
+        const full = tab.full;
+        tab.full = true; // this read must not save anything
+        const newId = tab.log.trips().find(t => !before.has(t.id)).id;
+        tab.full = full;
+        change = trips => { trips[newId] = caught; };
+      } else if (kind === 1) {
+        tab.log.log(id, caught);
+        if (view(tab)[id] !== caught) change = trips => { if (id in trips) trips[id] = caught; };
+      } else if (kind === 2) {
+        tab.log.remove(id);
+        change = trips => { delete trips[id]; };
+      } else if (kind === 3) tab.log.setBaseline(random(11));
+      else tab.log.trips();
+
+      if (!tab.full) {
+        truth = apply(view(tab), change);
+        tab.pending = [];
+      } else if (change) tab.pending.push(change);
+      // A baseline change touches no trips, so the model queues nothing for it.
+      const where = `run ${run} step ${step}`;
+      assert.deepEqual(caughtById(tab.log.trips()), caughtById(Object.entries(view(tab)).map(([id, caught]) => ({ id, caught }))), where);
+      const saved = storage.data.has(KEY) ? stored(storage).trips : [];
+      assert.deepEqual(caughtById(saved), caughtById(Object.entries(truth).map(([id, caught]) => ({ id, caught }))), where);
+    }
+  }
+});

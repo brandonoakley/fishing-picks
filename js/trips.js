@@ -76,26 +76,23 @@ const union = (mine, theirs) => [...mine, ...theirs.filter(t => !mine.some(m => 
 
 export function createTrips(storage) {
   let persistent = true;
-  let unsaved = false; // a change made here never reached storage
+  let unsaved = []; // this tab's changes that never reached storage, in order
   let memory = null; // the latest state, as text
-  let seen = null; // what storage held when it was last read or written
 
-  // Reads fresh and writes once, so two open tabs don't overwrite each other.
+  // Reads fresh, replays what couldn't be saved and writes once, so tabs don't overwrite each other.
+  // A change may run again later on a newer state.
   function run(change) {
     let state = memory === null ? emptyState() : JSON.parse(memory);
     let canWrite = true;
     try {
       const stored = storage.getItem(KEY);
       const { state: theirs, damaged } = stored === null ? { state: emptyState() } : read(stored);
-      if (!unsaved) state = theirs;
-      else if (stored !== seen) {
-        // shortcut: a trip removed in one of two tabs can come back, only after an unsaved change.
-        state = { ...state, saved: union(state.saved, theirs.saved), trips: union(state.trips, theirs.trips),
-          baseline: state.baseline === undefined ? theirs.baseline : state.baseline,
-          filters: { ...theirs.filters, ...state.filters } };
+      if (damaged) {
+        if (memory === null) state = theirs;
+        keepCopy(storage, stored);
       }
-      seen = stored;
-      if (damaged) keepCopy(storage, stored);
+      state = theirs;
+      for (const earlier of unsaved) earlier(state);
     } catch {
       canWrite = false; // never write over data that couldn't be read or copied aside
     }
@@ -106,12 +103,11 @@ export function createTrips(storage) {
     if (canWrite) {
       try {
         storage.setItem(KEY, memory);
-        seen = memory;
         persistent = true;
-        unsaved = false;
+        unsaved = [];
       } catch { /* kept in memory */ }
     }
-    if (!persistent && memory !== before) unsaved = true;
+    if (!persistent && memory !== before) unsaved.push(change);
     return result;
   }
 
@@ -129,13 +125,14 @@ export function createTrips(storage) {
     get persistent() { return persistent; },
 
     remember(picks, now) {
+      const shown = picks.map(({ id, water, speciesId, window, score, label }) => (
+        { id, waterCode: water.code, speciesId, windowId: window.id, start: window.start, end: window.end, score, label }));
       run(state => {
         const saved = new Map(state.saved.map(p => [p.id, p]));
-        for (const { id, water, speciesId, window, score, label } of picks) {
-          const old = saved.get(id);
-          if (old ? now >= old.start : label === 'Stay home') continue;
-          saved.set(id, { id, waterCode: water.code, speciesId, windowId: window.id,
-            start: window.start, end: window.end, score, label });
+        for (const pick of shown) {
+          const old = saved.get(pick.id);
+          if (old ? now >= old.start : pick.label === 'Stay home') continue;
+          saved.set(pick.id, pick);
         }
         const logged = new Set(state.trips.map(t => t.id));
         state.saved = [...saved.values()].filter(p => logged.has(p.id) || now - p.start <= 14 * DAY);
@@ -149,18 +146,25 @@ export function createTrips(storage) {
     },
 
     log(pickId, caught) {
+      // What the first run did, so a replay neither needs the saved pick nor revives a removed trip.
+      let made, corrected = false;
       return run(state => {
         if (typeof caught !== 'boolean') return false;
         const trip = state.trips.find(t => t.id === pickId);
         if (trip) {
           trip.caught = caught;
+          corrected = true;
           return true;
         }
-        const pick = state.saved.find(p => p.id === pickId);
-        if (!pick) return false;
-        const { id, waterCode, speciesId, start, windowId, score, label } = pick;
-        state.trips.push({ id, date: central.format(start), waterCode, speciesId, caught,
-          pick: { start, windowId, score, label } });
+        if (corrected) return false;
+        if (!made) {
+          const pick = state.saved.find(p => p.id === pickId);
+          if (!pick) return false;
+          const { id, waterCode, speciesId, start, windowId, score, label } = pick;
+          made = { id, date: central.format(start), waterCode, speciesId, caught,
+            pick: { start, windowId, score, label } };
+        }
+        state.trips.push({ ...made });
         return true;
       });
     },
@@ -172,7 +176,7 @@ export function createTrips(storage) {
       const trip = knownPlace(waterCode, speciesId)
         && checkTrip({ id: crypto.randomUUID(), date, waterCode, speciesId, caught, pick: null });
       if (!trip) return { ok: false, message: 'Check the date, water, fish and result.' };
-      run(state => { state.trips.push(trip); });
+      run(state => { state.trips.push({ ...trip }); });
       return { ok: true };
     },
 
@@ -189,7 +193,8 @@ export function createTrips(storage) {
 
     filters: () => run(state => state.filters),
     setFilters(f) {
-      run(state => { state.filters = f; });
+      const filters = { ...f };
+      run(state => { state.filters = filters; });
     },
 
     exportText: () => run(({ version, trips, baseline }) => JSON.stringify({ version, trips, baseline }, null, 1)),
@@ -200,9 +205,12 @@ export function createTrips(storage) {
       if (!incoming || incoming.includes(null) || !(value.baseline === undefined || isBaseline(value.baseline))) {
         return { ok: false, message: "That text isn't a trip backup.", added: 0 };
       }
+      const unique = incoming.reduce((all, trip) => union(all, [trip]), []);
+      let fresh; // only what the first run added, so a replay can't revive a removed trip
       const added = run(state => {
         const before = state.trips.length;
-        for (const trip of incoming) state.trips = union(state.trips, [trip]);
+        fresh ??= union(state.trips, unique).slice(before);
+        state.trips = union(state.trips, fresh);
         if (state.baseline == null && value.baseline !== undefined) state.baseline = value.baseline;
         return state.trips.length - before;
       });
