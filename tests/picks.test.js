@@ -36,7 +36,7 @@ const refused = (result, code) => result.notRecommended.find(n => n.water.code =
 test('a pick has every part the page needs', () => {
   const p = today(build(), 'KEP52', 'crappie');
   assert.deepEqual(Object.keys(p).sort(), ['boatOnly', 'c', 'confidence', 'dnrReport', 'dnrTip', 'id', 'label', 'lure', 'measured', 'mode', 'reasons',
-    'score', 'shoreOnly', 'speciesId', 'warnings', 'water', 'window'].sort());
+    'score', 'shoreOnly', 'speciesId', 'warnings', 'water', 'whyNotGo', 'window'].sort());
   assert.equal(p.id, `KEP52|crappie|${TODAY + 18.5 * H}`);
   assert.equal(p.water, WATERS.find(w => w.code === 'KEP52'));
   assert.deepEqual([p.score, p.label, p.lure, p.dnrReport, p.dnrTip, p.c, p.mode, p.shoreOnly, p.boatOnly],
@@ -355,6 +355,21 @@ for (const [name, air, iceDays] of [
     assert.equal(refused(river, 'RIR52'), iceDays.length === 7 ? 'The DNR reports ice. No river picks.' : WARMED);
   });
 }
+for (const [name, c, waterTempF, allowed] of [
+  ['a cold reading too far from a warm estimate to show', 6, 35, false],
+  ['a cold reading that is shown over a warm estimate', 5, 35, false],
+  ['a warm reading that is shown over a cold estimate', 3, 43, false],
+  ['a cold reading on a cold estimate', 3, 33, true],
+]) {
+  test(`"Fishable" with ${name}: ice picks ${allowed ? 'stay' : 'go'}`, () => {
+    const result = code => build({ weather: weather({ c }), dnr: dnr(code, { ice: 'Fishable', date: '2026-07-14', waterTempF }) });
+    const lake = result('KEP52'), river = result('RIR52');
+    assert.equal(at(lake, 'KEP52').some(p => p.mode === 'ice'), allowed);
+    if (!allowed) assert.equal(refused(lake, 'KEP52'), WARMED);
+    assert.deepEqual(at(river, 'RIR52'), []);
+    assert.equal(refused(river, 'RIR52'), allowed ? 'The DNR reports ice. No river picks.' : WARMED);
+  });
+}
 test('"Fishable" on thawed water gives open-water picks today, and none on a later day at 4C or colder', () => {
   for (const code of ['KEP52', 'RIR52']) {
     const result = build({ weather: airFrom(d => d <= 0 ? 8 : -40), dnr: dnr(code, { ice: 'Fishable', date: '2026-07-10' }) });
@@ -416,6 +431,12 @@ test('a current "Fishable" on water above 4C gives no picks until the water has 
   assert.equal(refused(warming, 'MAC52'), 'The DNR reported ice, but the water may have warmed since.');
 });
 
+test('an ice pick with a high score and a good report is Maybe, and says why', () => {
+  const report = { ice: 'Fishable', date: '2026-07-15', fish: [fish('WAE', 'Excellent', '2026-07-15')] };
+  const p = today(build({ weather: weather({ c: 3 }), dnr: dnr('MAC52', report) }), 'MAC52', 'walleye');
+  assert.deepEqual([p.mode, p.score >= 65, p.label], ['ice', true, 'Maybe']);
+  assert.equal(p.whyNotGo, "Ice fishing is never marked Go, because the app can't tell if ice is safe.");
+});
 const crappie = (...reports) => today(build({ dnr: dnr('MAC52', { fish: reports }) }), 'MAC52', 'crappie');
 test('the newer crappie report wins, and same-day ones are averaged', () => {
   assert.equal(crappie().score, 100);

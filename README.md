@@ -27,4 +27,4 @@ Go will be rare. Weather alone can't separate one summer day from the next, so a
 
 The score is a ranking, not a percent chance of catching anything. Some of the numbers behind it are judgment, especially for cold water. The details are in the [design spec](docs/superpowers/specs/2026-12-24-fishing-picks-design.md#how-the-score-works).
 
-**This app can't tell whether ice is safe.** Check it yourself before you step on it.
+**This app can't tell whether ice is safe.** Check it yourself before you step on it. Ice fishing picks are never marked Go. They need a DNR ice report of "Fishable" under 14 days old, and water estimated at 39°F or colder every day since that report.

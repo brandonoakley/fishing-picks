@@ -1,5 +1,7 @@
 # Fishing Picks Implementation Plan
 
+The design spec has changed since this plan was written. Where they differ, the spec is right.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A phone web page that ranks which fish is likely to bite, where and when, around Cedar Rapids for the next 7 days, with a lure for each pick.

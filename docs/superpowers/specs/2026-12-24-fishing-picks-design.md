@@ -84,7 +84,10 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
 - **The time on each card:** the soonest window with the same label as that group's best and within 5 points of it, since several days often score alike. "Also good" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by the window they show. Windows with less than an hour left are left out.
 - **No Go, but something is Maybe:** "No Go picks this week," then "Here are the best Maybes." If only the filters hide the Go picks: "No Go picks with these filters," with a button to clear them.
 - **Nothing scores 45 or more:** the page leads with "Nothing's worth the drive this week," then shows the best of a poor set, labeled as such.
-- **Labels:** see "What Go means." The score is a ranking, not a percent chance, and the page says so. A Maybe scoring 65 or more says "Conditions look good, but there's no recent Good report from the DNR."
+- **Labels:** see "What Go means." The score is a ranking, not a percent chance, and the page says so. A Maybe scoring 65 or more says why it isn't Go:
+  - No report: "Conditions look good, but there's no recent Good report from the DNR."
+  - A report that isn't good or recent enough: "Conditions look good, but the DNR reports aren't good or recent enough for a Go."
+  - An ice pick that would otherwise be Go: "Ice fishing is never marked Go, because the app can't tell if ice is safe."
 - **DNR rating:** every card shows it on its own line, or "No recent DNR report for this fish."
 - **Reasons:** each pick shows the three things besides the report that moved its score most, good or bad.
 - **Access:** "Shore only" when the ramp is closed or not recommended, and "Boat only" for water with a boat and no shore access. Ice picks show neither.
@@ -135,6 +138,7 @@ With no DNR report for that water and species, `w` is 0 and the science score st
 - **Go:** a score of 65 or more, and the newest usable DNR rating for that fish at that water is Good or Excellent and 14 days old or less today.
 - **Maybe:** any other score of 45 or more.
 - **Stay home:** under 45.
+- **Ice picks are never Go,** whatever the score and report.
 
 By score alone, a year of real weather gave a Go every day from April 8 to November 22, with about 42 a day in July. Weather can't separate one summer day from the next, but local reports can. So Go will be rare, and the seven lakes without DNR reports can't be Go.
 
@@ -214,11 +218,11 @@ These warn or block; they don't change the score. A blocked window is skipped an
 | River level known, but not its 24-hour change | Warning for the next 48 hours: "River trend unknown" |
 | DNR says ramp is closed or not recommended | Treated as shore-only, except for ice picks, which don't need a ramp |
 
-**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off. Every ice decision uses the coldest of the plain estimate, the temperature shown, and an estimate started from each colder sensor reading (under 6 hours old) or DNR reading (from the last 7 days). A cold reading counts here even when it's too far from the estimate to show, unless that estimate is above 12°C, where ice isn't plausible. So a warm reading can't switch off a warning, and a cold one can switch it on. A day with no air temperature and no reading doesn't count toward the 7 days below.
+**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off. Every ice decision, except "cold since the report" below, uses the coldest of the plain estimate, the temperature shown, and an estimate started from each colder sensor reading (under 6 hours old) or DNR reading (from the last 7 days). A cold reading counts here even when it's too far from the estimate to show, unless that estimate is above 12°C, where ice isn't plausible. So a warm reading can't switch off a warning, and a cold one can switch it on. A day with no air temperature and no reading doesn't count toward the 7 days below.
 
 "Thawed" below means that value was above 4°C on each of the last 7 days, including today. A status that allows fishing counts as current only if it will be under 14 days old on the day of the window. One that forbids it, including "Fishable" on a river, counts its age from today.
 
-"Cold since the report" means that value was at or below 4°C on every day from the report's date through the day of the window. A day with no value counts as warm. One warm day ends ice picks even if the water turns cold again, because new ice on thawed water is thin.
+"Cold since the report" means the water was at or below 4°C on every day from the report's date through the day of the window, going by the warmer of the plain estimate and the temperature shown. The coldest value is the cautious choice for warnings, but here it would let one cold reading keep ice picks going. A day with neither an air temperature nor a reading counts as warm. One warm day ends ice picks even if the water turns cold again, because new ice on thawed water is thin.
 
 | Situation | Lakes | Rivers |
 |---|---|---|
@@ -253,7 +257,7 @@ These are common practice, not research. The builder should check them against t
 - **"How did it go?"** sits at the top when a saved pick's window has started, for 3 days. One tap on "Caught fish" or "Nothing" logs it, and it can be undone. Picks not logged are ignored, not counted as failures.
 - **"Add a trip"** records trips that weren't picks: date, water, species, result.
 - **Starting point:** the first visit asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
-- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once."
+- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once." With neither, it says "No Go or Maybe picks logged yet."
 - **Storage:** trips stay only on the phone, and phones can clear website data. The page suggests adding it to the home screen before the first trip is logged. "Copy my trips" exports them as text, and "Restore" reads that text back in.
 
 ## How it's built

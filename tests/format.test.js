@@ -140,6 +140,6 @@ test('the tally leaves out parts with no trips', () => {
     `Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10.${NOTE}`);
   assert.equal(text({ ...go, baseline: null }), `Go picks: caught fish on 2 of 3.${NOTE}`);
   assert.equal(text(maybe), `Maybe picks: caught fish on 4 of 9.${NOTE}`);
-  assert.equal(text({}), 'No picks logged yet.');
-  assert.equal(text({ baseline: 0 }), 'No picks logged yet. Before the app: about 0 of 10.');
+  assert.equal(text({}), 'No Go or Maybe picks logged yet.');
+  assert.equal(text({ baseline: 0 }), 'No Go or Maybe picks logged yet. Before the app: about 0 of 10.');
 });

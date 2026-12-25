@@ -1,5 +1,5 @@
 import { SPECIES, WATERS, lureFor } from './data.js';
-import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, worthIt, confidence } from './score.js';
+import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, whyNotGo, worthIt, confidence } from './score.js';
 import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from './water.js';
 import { iceRule, isBoatOnly, windowChecks } from './checks.js';
 
@@ -44,9 +44,11 @@ function waterTemps(water, entry, air, today, rivers, now) {
   const plausible = [...fresh, ...(dnr ? [dnr] : [])].filter(r => !(estimate.get(r.start) > NO_ICE_C));
   const candidates = [estimate, series, ...plausible.map(seriesFrom)];
   // Days with neither an air temperature nor a reading are left out.
-  const iceTemps = new Map(air.filter(a => Number.isFinite(a.c) || a.start === anchor?.start)
-    .map(({ start }) => [start, Math.min(...candidates.map(s => s.get(start)))]));
-  return { series, iceTemps, sensor };
+  const known = air.filter(a => Number.isFinite(a.c) || a.start === anchor?.start);
+  const iceTemps = new Map(known.map(({ start }) => [start, Math.min(...candidates.map(s => s.get(start)))]));
+  // Ice picks need every day cold, so there the cautious value is the warmest: one cold reading can't keep them going.
+  const warmest = new Map(known.map(({ start }) => [start, Math.max(estimate.get(start), series.get(start))]));
+  return { series, iceTemps, warmest, sensor };
 }
 
 const usable = f => Object.hasOwn(RATINGS, f.rating) && f.age !== null && f.age <= 21;
@@ -124,7 +126,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
       if (usable(f) && !scoredCodes.includes(f.code)) alsoReported.push({ water, name: f.name, rating: f.rating, date: f.date });
     }
 
-    const { series, iceTemps, sensor } = waterTemps(water, entry, air, today, rivers, now);
+    const { series, iceTemps, warmest, sensor } = waterTemps(water, entry, air, today, rivers, now);
     const flow = rivers?.flow?.[water.flowSite] ?? [];
     const cfs = currentFlow(flow, now)?.cfs ?? null;
     const changePct = flowChange(flow, now);
@@ -136,7 +138,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
     for (const { window, hours, checked, hoursAhead } of windows) {
       const c = series.get(window.dayStart);
       const ice = iceRule({ ...iceFacts, ageOnDay: ageOf(entry?.date, window.start), c: iceTemps.get(window.dayStart),
-        stayedCold: stayedCold(iceTemps, reportDay, window.dayStart) });
+        stayedCold: stayedCold(warmest, reportDay, window.dayStart) });
       const onIce = ice.mode === 'ice';
       const checks = windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp: onIce ? null : entry?.ramp });
       // Known dangers come first, so a missing forecast can't hide one.
@@ -157,7 +159,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
           river: riverFactor(speciesId, changePct, hoursAhead), report });
         picks.push({
           id: `${water.code}|${speciesId}|${window.start}`,
-          water, speciesId, window, score, label: labelFor(score, report),
+          water, speciesId, window, score, label: labelFor(score, report, ice.mode), whyNotGo: whyNotGo(score, report, ice.mode),
           confidence: confidence({ measured, hasReport: report !== null, daysAhead: (window.dayStart - today) / DAY }),
           reasons: factors.slice(0, 3).map(f => reasonFor(f, { speciesId, c, light })),
           warnings: [...(ice.note ? [ice.note] : []), ...checks.warnings],

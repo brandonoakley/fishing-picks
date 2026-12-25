@@ -68,13 +68,22 @@ export function scorePick({ speciesId, c, light, cloudPct, abundance, river, rep
   };
 }
 
-// Weather alone can't tell one summer day from the next, so Go also needs a good report.
-export function labelFor(score, report) {
-  if (score < MAYBE) return 'Stay home';
-  return score >= GO && report?.rating >= RATINGS.Good && report.ageDays <= 14 ? 'Go' : 'Maybe';
+// Why a score high enough for Go isn't one, or null. Weather alone can't tell one summer day from the next,
+// so Go also needs a good report.
+export function whyNotGo(score, report, mode) {
+  if (score < GO) return null;
+  if (!report) return "Conditions look good, but there's no recent Good report from the DNR.";
+  if (!(report.rating >= RATINGS.Good && report.ageDays <= 14)) {
+    return "Conditions look good, but the DNR reports aren't good or recent enough for a Go.";
+  }
+  return mode === 'ice' ? "Ice fishing is never marked Go, because the app can't tell if ice is safe." : null;
 }
 
-export const onlyLacksReport = ({ label, score }) => label === 'Maybe' && score >= GO;
+export function labelFor(score, report, mode) {
+  if (score < MAYBE) return 'Stay home';
+  return score < GO || whyNotGo(score, report, mode) ? 'Maybe' : 'Go';
+}
+
 export const worthIt = pick => pick.label !== 'Stay home';
 
 export function confidence({ measured, hasReport, daysAhead }) {

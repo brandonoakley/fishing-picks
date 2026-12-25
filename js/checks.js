@@ -9,7 +9,7 @@ const isCurrent = age => Number.isFinite(age) && age >= 0 && age < 14;
 export const isBoatOnly = water => water.boat && !water.shore;
 
 // ageDays is the status's age today, ageOnDay its age on the day of the window.
-// stayedCold: at or below ICE_RISK_C every day from the report through that day.
+// stayedCold: even the warmest estimate was at or below ICE_RISK_C every day from the report through that day.
 export function iceRule({ kind, status, ageDays, ageOnDay, c, thawed, stayedCold }) {
   const text = (status ?? '').trim().toLowerCase();
   if (!['', 'none', 'fishable'].includes(text)) return refuse('The DNR ice status does not allow picks.');

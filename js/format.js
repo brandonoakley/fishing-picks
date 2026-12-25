@@ -81,7 +81,7 @@ export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline
   const picks = [['Go', goCaught, goTotal], ['Maybe', maybeCaught, maybeTotal]].filter(([, , total]) => total)
     .map(([label, caught, total], i) => `${label} picks: ${i ? '' : 'caught fish on '}${caught} of ${total}.`);
   return [
-    ...(picks.length ? picks : ['No picks logged yet.']),
+    ...(picks.length ? picks : ['No Go or Maybe picks logged yet.']),
     baseline != null && `Before the app: about ${baseline} of 10.`,
     picks.length > 0 && 'This counts picks you logged, so one outing can count more than once.',
   ].filter(Boolean).join(' ');

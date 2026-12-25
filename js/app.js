@@ -1,7 +1,6 @@
 import { SPECIES, WATERS } from './data.js';
 import { loadAll } from './sources.js';
 import { buildPicks, groupPicks } from './picks.js';
-import { onlyLacksReport } from './score.js';
 import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
@@ -73,12 +72,12 @@ function alsoGood(pick, lead, now) {
 
 function card({ lead, also }, now) {
   const { water, speciesId, label, score, window, c, measured, mode, shoreOnly, boatOnly, warnings, reasons,
-    dnrReport, dnrTip, lure } = lead;
+    whyNotGo, dnrReport, dnrTip, lure } = lead;
   return el('article', { className: { Go: 'go', Maybe: 'maybe', 'Stay home': 'home' }[label] },
     el('p', { className: 'top' }, el('span', { className: 'label' }, label), el('span', {}, `Score ${score}`)),
     el('h3', {}, `${water.name}: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
     el('p', { className: 'time' }, windowText(window, now)),
-    onlyLacksReport(lead) ? el('p', {}, "Conditions look good, but there's no recent Good report from the DNR.") : null,
+    whyNotGo ? el('p', {}, whyNotGo) : null,
     shoreOnly || boatOnly ? el('p', {}, el('strong', {}, boatOnly ? 'Boat only' : 'Shore only')) : null,
     el('p', {}, `Water ${tempText(c, measured)}`),
     warnings.map(warning),

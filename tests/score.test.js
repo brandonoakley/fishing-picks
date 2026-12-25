@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES, WATERS, lureFor } from '../js/data.js';
-import { interpolate, windowsFor, riverFactor, reportWeight, scorePick, labelFor, onlyLacksReport, confidence } from '../js/score.js';
+import { interpolate, windowsFor, riverFactor, reportWeight, scorePick, labelFor, whyNotGo, confidence } from '../js/score.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
 const base = { speciesId: 'catfish', c: 25, light: 'night', cloudPct: 0, abundance: .85, river: 1, report: null };
@@ -60,10 +60,23 @@ test('label edges and confidence', () => {
   for (const r of [null, report(80, 15), report(79, 0), report(25, 0)]) {
     assert.deepEqual([100, 65, 45, 44].map(s => labelFor(s, r)), ['Maybe', 'Maybe', 'Maybe', 'Stay home']);
   }
-  assert.deepEqual([['Maybe', 65], ['Maybe', 64], ['Go', 65], ['Stay home', 44]]
-    .map(([label, score]) => onlyLacksReport({ label, score })), [true, false, false, false]);
   assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 1 }), 'high');
   assert.equal(confidence({ measured: false, hasReport: false, daysAhead: 5 }), 'low');
+});
+test('a score of 65 or more that is not Go says why, and ice fishing is never Go', () => {
+  const good = { rating: 80, ageDays: 14 };
+  const NONE = "Conditions look good, but there's no recent Good report from the DNR.";
+  const WEAK = "Conditions look good, but the DNR reports aren't good or recent enough for a Go.";
+  const ICE = "Ice fishing is never marked Go, because the app can't tell if ice is safe.";
+  for (const [report, mode, label, why] of [
+    [good, 'open', 'Go', null], [good, 'ice', 'Maybe', ICE],
+    [null, 'open', 'Maybe', NONE], [null, 'ice', 'Maybe', NONE],
+    [{ rating: 80, ageDays: 15 }, 'open', 'Maybe', WEAK], [{ rating: 55, ageDays: 0 }, 'open', 'Maybe', WEAK],
+    [{ rating: 55, ageDays: 0 }, 'ice', 'Maybe', WEAK],
+  ]) {
+    assert.deepEqual([labelFor(65, report, mode), whyNotGo(65, report, mode)], [label, why]);
+    assert.deepEqual([labelFor(64, report, mode), whyNotGo(64, report, mode)], ['Maybe', null]);
+  }
 });
 test('an undated report is ignored, and a future-dated one counts as new', () => {
   assert.equal(reportWeight(null), 0); assert.equal(reportWeight(undefined), 0); assert.equal(reportWeight(-1), .5);
