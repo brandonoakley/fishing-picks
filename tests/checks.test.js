@@ -39,6 +39,12 @@ const ICE = [
   ['river', null, null, 2, false, true, 'open', POSSIBLE],
   ['lake', null, null, 2.1, true, true, 'open', null],
   ['river', null, null, 2.1, false, true, 'open', null],
+  // a future-dated status is not current; 0 to under 14 days is
+  ['lake', 'Fishable', -300, 2, false, false],
+  ['lake', 'None', -1, 1, false, false],
+  ['lake', 'None', 13, 1, false, true, 'open', FORMING],
+  ['lake', 'None', 0, 1, false, true, 'open', FORMING],
+  ['lake', 'Fishable', 0, 1, false, true, 'ice', CHECK],
 ];
 
 const assertRefused = r => {
@@ -106,6 +112,17 @@ test('unknown flow warns on a river, unknown change alone does not', () => {
     assert.deepEqual(river({ cfs }), { ...CLEAR, warnings: [UNKNOWN] });
   }
   assert.deepEqual(river({ changePct: null }), CLEAR);
+});
+test('a negative flow is unknown, and zero is a known flow', () => {
+  for (const cfs of [-999999, -1]) {
+    assert.deepEqual(river({ cfs }), { ...CLEAR, warnings: [UNKNOWN] });
+  }
+  assert.deepEqual(river({ cfs: 0 }), CLEAR);
+});
+test('a very high river blocks when hours ahead is missing', () => {
+  for (const hoursAhead of [undefined, null, NaN]) {
+    assert.deepEqual(river({ cfs: 15101, hoursAhead }), { ...CLEAR, blocked: 'River is very high' });
+  }
 });
 for (const code of [95, 96, 99]) {
   test(`weather code ${code} in any hour blocks`, () => {

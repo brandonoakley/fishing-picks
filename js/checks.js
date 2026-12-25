@@ -5,7 +5,7 @@ export function iceRule({ kind, status, ageDays, c, thawed }) {
   const text = (status ?? '').trim().toLowerCase();
   if (!['', 'none', 'fishable'].includes(text)) return refuse('The DNR ice status does not allow picks.');
   // null < 14 is true, so an undated report must be caught first
-  const current = Number.isFinite(ageDays) && ageDays < 14 ? text : '';
+  const current = Number.isFinite(ageDays) && ageDays >= 0 && ageDays < 14 ? text : '';
   const river = kind === 'river';
   if (current === 'fishable' && river) return refuse('The DNR reports ice. No river picks.');
   if (!Number.isFinite(c)) return refuse('Water temperature is unknown.');
@@ -29,9 +29,9 @@ export function windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp })
   let river = null;
 
   if (water.flowSite) {
-    if (!Number.isFinite(cfs)) warnings.push('River level unknown, check before you go.');
+    if (!Number.isFinite(cfs) || cfs < 0) warnings.push('River level unknown, check before you go.');
     else if (cfs > water.highCfs) {
-      if (hoursAhead <= 48) river = 'River is very high';
+      if (!(Number.isFinite(hoursAhead) && hoursAhead > 48)) river = 'River is very high';
       else warnings.push('Very high now, check again before you go.');
     }
     if (changePct > 25 && hoursAhead <= 48) warnings.push('Rising fast.');
