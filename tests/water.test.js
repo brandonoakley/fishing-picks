@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { tempSeries, chooseSensor, flowChange, thawed } from '../js/water.js';
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
+const H = 3600e3, D = 24 * H;
+
+test('running average follows air slowly, with a 0.5 floor', () => {
+  const m = tempSeries([{ start: 0, c: 10 }, { start: 1, c: 17 }, { start: 2, c: -90 }], 7, null);
+  near(m.get(0), 10); near(m.get(1), 11); near(m.get(2), .5);
+});
+test('an anchor resets the series and later days continue from it', () => {
+  const m = tempSeries([{ start: 0, c: 10 }, { start: 1, c: 10 }, { start: 2, c: 12 }], 7, { start: 1, c: 5 });
+  near(m.get(1), 5); near(m.get(2), 6);
+});
+test('sensor choice rejects bad readings', () => {
+  const now = 10 * H, r = (site, c, h) => ({ site, c, time: now - h * H });
+  assert.equal(chooseSensor([r('palo', 1.2, 1), r('vinton', 8.9, 1)], 1, now).site, 'palo');
+  assert.equal(chooseSensor([r('vinton', 8.9, 1)], 1, now), null);
+  assert.equal(chooseSensor([r('palo', null, 1)], 1, now), null);
+  assert.equal(chooseSensor([r('palo', -999999, 1)], 1, now), null);
+  assert.equal(chooseSensor([r('palo', 1.2, 7)], 1, now), null);
+});
+test('sensor limits are inclusive and the next preference is tried', () => {
+  const now = 10 * H, r = (site, c, h) => ({ site, c, time: now - h * H });
+  assert.deepEqual(chooseSensor([r('palo', 5, 6)], 1, now), { c: 5, site: 'palo' });
+  assert.equal(chooseSensor([r('palo', NaN, 1), r('vinton', 2, 1)], 1, now).site, 'vinton');
+});
+test('flow change', () => {
+  near(flowChange([{ time: 0, cfs: 1000 }, { time: 24 * H, cfs: 1300 }], 24 * H), 30);
+  assert.equal(flowChange([{ time: 24 * H, cfs: 1300 }], 24 * H), null);
+});
+test('flow change picks the reading closest to 24 hours back, within 3 hours', () => {
+  const s = (...p) => p.map(([h, cfs]) => ({ time: h * H, cfs }));
+  near(flowChange(s([0, 500], [1.5, 1000], [25, 1100]), 25 * H), 10);
+  assert.equal(flowChange(s([0, 1000], [28, 1100]), 28 * H), null);
+});
+test('flow change is null when stale or starting from zero, and skips bad flows', () => {
+  const s = (a, b) => [{ time: 0, cfs: a }, { time: 24 * H, cfs: b }];
+  assert.equal(flowChange(s(1000, 1300), 30 * H), null);
+  assert.equal(flowChange(s(0, 1300), 24 * H), null);
+  for (const bad of [-999999, NaN, null]) {
+    assert.equal(flowChange(s(bad, 1300), 24 * H), null);
+    near(flowChange([...s(1000, 1300), { time: 25 * H, cfs: bad }], 25 * H), 30);
+  }
+});
+test('thawed', () => {
+  const today = 100 * D;
+  const series = (temps) => new Map(Object.entries(temps).map(([ago, c]) => [today - ago * D, c])
+    .sort(([a], [b]) => a - b));
+  const days = (over) => series({ ...Object.fromEntries(Array.from({ length: 61 }, (_, i) => [i, 5])), ...over });
+  assert.equal(thawed(days({}), today), true);
+  assert.equal(thawed(days({ 3: 1 }), today), false);
+  assert.equal(thawed(days({ 20: 1 }), today), true);
+  assert.equal(thawed(days({ 20: 1, 6: 3.9 }), today), false);
+  assert.equal(thawed(days({ 20: 1, 7: 3.9 }), today), true);
+  assert.equal(thawed(days({ '-1': 1 }), today), true);
+  assert.equal(thawed(new Map(), today), false);
+});
