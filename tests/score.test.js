@@ -1,0 +1,79 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SPECIES, WATERS, lureFor } from '../js/data.js';
+import { interpolate, windowsFor, riverFactor, reportWeight, scorePick, labelFor, confidence } from '../js/score.js';
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
+const base = { speciesId: 'catfish', c: 25, light: 'night', cloudPct: 0, abundance: .85, river: 1, report: null };
+const H = 3600e3;
+
+test('interpolates and stays flat past the ends', () => {
+  near(interpolate([[0, .4], [12, .7]], 6), .55);
+  near(interpolate([[0, .4], [12, .7]], -5), .4);
+  near(interpolate([[0, .4], [12, .7]], 40), .7);
+});
+test('summer catfish: Go at night, not midday', () => {
+  assert.equal(scorePick(base).score, 82);
+  assert.equal(scorePick({ ...base, light: 'day' }).score, 41);
+});
+test('every species is Stay home at 1C with moderate abundance and no report', () => {
+  for (const speciesId of Object.keys(SPECIES)) for (const light of ['dawn', 'day', 'dusk', 'night'])
+    assert.equal(labelFor(scorePick({ ...base, speciesId, light, c: 1 }).score), 'Stay home');
+});
+test('report weight fades to zero at 21 days', () => {
+  near(reportWeight(0), .5); near(reportWeight(10), .262); assert.equal(reportWeight(21), 0); assert.equal(reportWeight(40), 0);
+});
+test('a fresh Slow report lowers a score and an unknown rating changes nothing', () => {
+  assert.equal(scorePick({ ...base, report: { rating: 'Slow', ageDays: 0 } }).score, 53);
+  assert.equal(scorePick({ ...base, report: { rating: 'Status Unsure', ageDays: 0 } }).score, 82);
+});
+test('full cloud raises daytime walleye light by .15 and leaves crappie alone', () => {
+  const s = (speciesId, cloudPct) => scorePick({ ...base, speciesId, c: 22, light: 'day', abundance: 1, cloudPct }).score;
+  assert.equal(s('walleye', 0), 55); assert.equal(s('walleye', 100), 70); assert.equal(s('crappie', 0), s('crappie', 100));
+});
+test('score stays within 0-100', () => {
+  assert.equal(scorePick({ ...base, c: 27, abundance: 1, river: 1.1 }).score, 100);
+  assert.equal(scorePick({ ...base, speciesId: 'bass', c: 45 }).score, 0);
+});
+test('river factor', () => {
+  assert.equal(riverFactor('catfish', 10, 5), 1.1); assert.equal(riverFactor('catfish', -10, 5), .9);
+  assert.equal(riverFactor('walleye', 10, 5), 1);   assert.equal(riverFactor('catfish', 30, 5), .7);
+  assert.equal(riverFactor('catfish', 30, 49), 1);  assert.equal(riverFactor('catfish', null, 5), 1);
+});
+test('windows follow sunrise and sunset, and finished ones are dropped', () => {
+  const days = [{ start: 0, sunrise: 6 * H, sunset: 20 * H }, { start: 24 * H, sunrise: 30 * H, sunset: 44 * H }];
+  const w = windowsFor(days, 0).filter(x => x.dayStart === 0).map(x => [x.id, x.start / H, x.end / H]);
+  assert.deepEqual(w, [['dawn', 5, 8], ['morning', 8, 13], ['afternoon', 13, 18], ['dusk', 18, 21], ['night', 21, 24]]);
+  assert.equal(windowsFor(days, 8 * H)[0].id, 'morning');
+});
+test('label edges and confidence', () => {
+  assert.deepEqual([65, 64, 45, 44].map(labelFor), ['Go', 'Maybe', 'Maybe', 'Stay home']);
+  assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 1 }), 'high');
+  assert.equal(confidence({ measured: false, hasReport: false, daysAhead: 5 }), 'low');
+});
+test('an undated report is ignored, and a future-dated one counts as new', () => {
+  assert.equal(reportWeight(null), 0); assert.equal(reportWeight(undefined), 0); assert.equal(reportWeight(-1), .5);
+  assert.equal(scorePick({ ...base, report: { rating: 'Slow', ageDays: null } }).score, 82);
+});
+test('factors are ordered by effect and say whether each helped', () => {
+  const f = scorePick({ ...base, c: 10, river: .7, report: { rating: 'Excellent', ageDays: 0 } }).factors;
+  assert.deepEqual(f.map(x => [x.id, x.good]),
+    [['temperature', false], ['report', true], ['river', false], ['light', true], ['abundance', true]]);
+  assert.deepEqual(scorePick(base).factors.map(x => x.id), ['light', 'temperature', 'abundance']);
+});
+test('lure boundaries at 10C and 20C, and bass topwater only at dawn and dusk', () => {
+  for (const id of Object.keys(SPECIES)) {
+    assert.notEqual(lureFor(id, 9.9, 'day'), lureFor(id, 10, 'day'), id);
+    assert.notEqual(lureFor(id, 20, 'day'), lureFor(id, 20.1, 'day'), id);
+  }
+  assert.match(lureFor('bass', 25, 'dawn'), /topwater/i);
+  assert.match(lureFor('bass', 25, 'dusk'), /topwater/i);
+  assert.match(lureFor('bass', 25, 'night'), /worm/i);
+});
+test('waters table is consistent', () => {
+  assert.equal(WATERS.length, 12);
+  assert.equal(new Set(WATERS.map(w => w.code)).size, 12);
+  assert.deepEqual(WATERS.filter(w => w.reported).map(w => w.code), ['MAC52', 'PLC57', 'COR52', 'RCR57', 'RIR52']);
+  assert.deepEqual(WATERS.filter(w => w.tau === 14).map(w => w.code), ['MAC52', 'PLC57', 'PPF57']);
+  for (const w of WATERS) for (const id of Object.keys(w.fish)) assert.ok(SPECIES[id], `${w.code} ${id}`);
+});

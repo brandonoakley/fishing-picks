@@ -1,0 +1,52 @@
+export const SPECIES = {
+  walleye: { name: 'Walleye', dnrCodes: ['WAE'], cloudBonus: .15,
+    temp: [[0, .4], [12, .7], [20, 1], [24, 1], [29, .2]],
+    light: { dawn: .72, day: .55, dusk: 1, night: .85 } },
+  catfish: { name: 'Channel catfish', dnrCodes: ['CCF'], cloudBonus: 0,
+    temp: [[0, .05], [4.4, .15], [10, .3], [18, .6], [21, .8], [26, 1], [29, 1], [33.5, .1]],
+    light: { dawn: .7, day: .5, dusk: .9, night: 1 } },
+  bass: { name: 'Largemouth bass', dnrCodes: ['LMB'], cloudBonus: .15,
+    temp: [[0, .15], [10, .35], [13, .7], [24, 1], [27, 1], [30, .7], [36, 0]],
+    light: { dawn: 1, day: .75, dusk: 1, night: .6 } },
+  crappie: { name: 'Crappie', dnrCodes: ['BLC', 'WHC'], cloudBonus: 0,
+    temp: [[0, .4], [11, .6], [13, .8], [22, 1], [25, 1], [30, .3]],
+    light: { dawn: .8, day: .7, dusk: 1, night: .7 } },
+  bluegill: { name: 'Bluegill', dnrCodes: ['BLG'], cloudBonus: 0,
+    temp: [[0, .35], [10, .5], [20, .85], [24, 1], [27, 1], [30, .5], [35, 0]],
+    light: { dawn: 1, day: .8, dusk: .85, night: .4 } },
+};
+
+const lake = (code, name, fish, more) =>
+  ({ code, name, kind: 'lake', tau: 7, shore: true, boat: true, reported: false, fish, ...more });
+const river = (code, name, fish, more) =>
+  ({ code, name, kind: 'river', tau: 7, shore: true, boat: false, reported: true, fish, ...more });
+
+export const WATERS = [
+  lake('MAC52', 'Lake Macbride', { crappie: 1, walleye: 1, bass: .85, bluegill: .65, catfish: .65 }, { tau: 14, reported: true }),
+  lake('PLC57', 'Pleasant Creek Lake', { walleye: 1, bass: 1, bluegill: .85, crappie: .85, catfish: .85 }, { tau: 14, reported: true }),
+  lake('COR52', 'Coralville Reservoir', { catfish: 1, bass: .85, crappie: .65, bluegill: .65, walleye: .65 }, { shore: false, reported: true }),
+  river('RCR57', 'Cedar River', { catfish: .85, walleye: .85, bass: .65, bluegill: .65 },
+    { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
+  river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 }, { flowSite: '05453520', highCfs: 6100 }),
+  lake('KEP52', 'Kent Park Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }),
+  lake('PPF57', 'Prairie Park Fishery', { bluegill: .85, crappie: .85, bass: .85, catfish: .65, walleye: .65 }, { tau: 14 }),
+  lake('ROG06', 'Rodgers Park Lake', { crappie: .65, bluegill: .65, bass: .65, catfish: .65 }),
+  lake('SAL52', 'Terry Trueblood Lake', { crappie: .65, bluegill: .65, bass: .65, catfish: .65, walleye: .65 }),
+  lake('CEL57', 'Cedar Lake', { catfish: .65, bass: .65, bluegill: .65, crappie: .65 }, { boat: false }),
+  lake('SVP57', 'Seminole Valley Park Lakes', { crappie: .65, bluegill: .65, bass: .65, catfish: .65 }, { boat: false }),
+  lake('MVQ57', 'Mount Vernon Quarry', { bluegill: .65, bass: .65, catfish: .65 }, { boat: false }),
+];
+
+// [below 10C, 10-20C, above 20C]
+const LURES = {
+  walleye: ['Jig with a minnow, slow near bottom', 'Jig with a minnow or soft plastic', 'Crankbait, or a nightcrawler rig'],
+  catfish: ['Cut bait in deep holes', 'Cut bait or dead minnows', 'Prepared bait or cut bait'],
+  bass: ['Jerkbait with long pauses', 'Spinnerbait or jerkbait', 'Soft plastic worm'],
+  crappie: ['Small jig with a minnow, slow', 'Small jig or minnow under a bobber, near brush', 'Small jig, deeper, around brush'],
+  bluegill: ['Tiny jig with a waxworm', 'Small jig or worm under a bobber', 'Worm under a bobber, or a small surface fly'],
+};
+
+export function lureFor(speciesId, c, light) {
+  if (speciesId === 'bass' && c > 20 && (light === 'dawn' || light === 'dusk')) return 'Topwater lure';
+  return LURES[speciesId][c < 10 ? 0 : c <= 20 ? 1 : 2];
+}

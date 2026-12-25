@@ -1,0 +1,77 @@
+import { SPECIES } from './data.js';
+
+const HOUR = 3600e3;
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+export const RATINGS = { Excellent: 95, Good: 80, Fair: 55, Slow: 25 };
+
+export function interpolate(points, x) {
+  const i = points.findIndex(([px]) => x <= px);
+  if (i === 0) return points[0][1];
+  if (i === -1) return points.at(-1)[1];
+  const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+  return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+}
+
+// The last day only marks where the previous night ends.
+export function windowsFor(days, now) {
+  return days.slice(0, -1).flatMap(({ start: dayStart, sunrise, sunset }, i) => {
+    const dawnEnd = sunrise + 2 * HOUR, duskStart = sunset - 2 * HOUR, duskEnd = sunset + HOUR;
+    const noon = (dawnEnd + duskStart) / 2;
+    return [
+      ['dawn', 'dawn', sunrise - HOUR, dawnEnd],
+      ['morning', 'day', dawnEnd, noon],
+      ['afternoon', 'day', noon, duskStart],
+      ['dusk', 'dusk', duskStart, duskEnd],
+      ['night', 'night', duskEnd, days[i + 1].start],
+    ].map(([id, light, start, end]) => ({ id, light, start, end, dayStart }));
+  }).filter(w => w.end > now);
+}
+
+export function riverFactor(speciesId, changePct, hoursAhead) {
+  if (changePct == null || hoursAhead > 48) return 1;
+  if (changePct > 25) return .7;
+  if (speciesId === 'catfish') {
+    if (changePct >= 5) return 1.1;
+    if (changePct < -5) return .9;
+  }
+  return 1;
+}
+
+export function reportWeight(ageDays) {
+  if (!Number.isFinite(ageDays)) return 0;
+  return Math.max(0, .5 * (1 - Math.max(0, ageDays) / 21));
+}
+
+export function scorePick({ speciesId, c, light, cloudPct, abundance, river, report }) {
+  const species = SPECIES[speciesId];
+  const temperature = interpolate(species.temp, c);
+  const lightValue = species.light[light] + (light === 'day' ? species.cloudBonus * cloudPct / 100 : 0);
+  const science = Math.min(100, 100 * temperature * lightValue * abundance * river);
+
+  const factor = (id, value) => ({ id, value, good: value > .75, effect: Math.abs(value - .75) });
+  const factors = [factor('temperature', temperature), factor('light', lightValue), factor('abundance', abundance)];
+  if (river !== 1) factors.push({ id: 'river', value: river, good: river > 1, effect: Math.abs(river - 1) });
+
+  let blended = science;
+  const w = report && Object.hasOwn(RATINGS, report.rating) ? reportWeight(report.ageDays) : 0;
+  if (w > 0) {
+    blended = science * (1 - w) + RATINGS[report.rating] * lightValue * w;
+    factors.push({ id: 'report', value: RATINGS[report.rating] / 100, good: blended > science,
+      effect: Math.abs(blended - science) / 100 });
+  }
+
+  return {
+    score: Math.round(clamp(blended, 0, 100)),
+    factors: factors.sort((a, b) => b.effect - a.effect).map(({ effect, ...f }) => f),
+  };
+}
+
+export function labelFor(score) {
+  return score >= 65 ? 'Go' : score >= 45 ? 'Maybe' : 'Stay home';
+}
+
+export function confidence({ measured, hasReport, daysAhead }) {
+  const drops = !measured + !hasReport + (daysAhead > 3);
+  return ['high', 'medium', 'low'][Math.min(drops, 2)];
+}
