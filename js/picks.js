@@ -89,8 +89,9 @@ export function buildPicks({ weather, rivers, dnr, now }) {
   const { days, air, hours } = weather ?? { days: [], air: [], hours: [] };
   const today = air.find(a => dayDate(a.start) === dateOf(now))?.start;
   const windows = windowsFor(days, now).map(window => {
-    const inside = hours.filter(h => h.time < window.end && h.time + HOUR > window.start);
-    const needed = Math.ceil(window.end / HOUR) - Math.floor(window.start / HOUR);
+    // Gusts and storms are stamped at the end of the hour they cover, so the entry closing the last hour counts too.
+    const inside = hours.filter(h => h.time < window.end + HOUR && h.time > window.start - HOUR);
+    const needed = Math.ceil(window.end / HOUR) - Math.floor(window.start / HOUR) + 1;
     return {
       window, hours: inside,
       checked: inside.length === needed && inside.every(h => Number.isFinite(h.cloud) && Number.isFinite(h.code)),

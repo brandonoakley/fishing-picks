@@ -61,16 +61,21 @@ test('flow change is null when stale or starting from zero, and skips bad flows'
     near(flowChange([...s(1000, 1300), { time: 25 * H, cfs: bad }], 25 * H), 30);
   }
 });
-test('thawed', () => {
+test('thawed needs each of the last 7 days, including today, above 4C', () => {
   const today = 100 * D;
-  const series = (temps) => new Map(Object.entries(temps).map(([ago, c]) => [today - ago * D, c])
-    .sort(([a], [b]) => a - b));
-  const days = (over) => series({ ...Object.fromEntries(Array.from({ length: 61 }, (_, i) => [i, 5])), ...over });
-  assert.equal(thawed(days({}), today), true);
-  assert.equal(thawed(days({ 3: 1 }), today), false);
-  assert.equal(thawed(days({ 20: 1 }), today), true);
-  assert.equal(thawed(days({ 20: 1, 6: 3.9 }), today), false);
-  assert.equal(thawed(days({ 20: 1, 7: 3.9 }), today), true);
-  assert.equal(thawed(days({ '-1': 1 }), today), true);
+  // days(n) is n days ending today at 5C; over replaces days by how long ago they were
+  const days = (n, over = {}) => new Map(Array.from({ length: n }, (_, i) => n - 1 - i)
+    .map(ago => [today - ago * D, over[ago] ?? 5]));
+  assert.equal(thawed(days(61), today), true);
+  assert.equal(thawed(days(7), today), true);
+  assert.equal(thawed(days(6), today), false);
   assert.equal(thawed(new Map(), today), false);
+  assert.equal(thawed(days(61), undefined), false);
+  assert.equal(thawed(days(61, { 0: 4 }), today), false);
+  assert.equal(thawed(days(61, { 6: 4 }), today), false);
+  assert.equal(thawed(days(61, { 6: 4.1, 7: 1 }), today), true);
+  assert.equal(thawed(days(61, { 3: 2.25 }), today), false); // cooling, and never frozen
+  assert.equal(thawed(days(7).set(today + D, 1), today), true);
+  // tomorrow can't stand in for a missing day
+  assert.equal(thawed(days(6).set(today + D, 5), today), false);
 });

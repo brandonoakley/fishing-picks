@@ -16,6 +16,9 @@ export const SPECIES = {
     light: { dawn: 1, day: .8, dusk: .85, night: .4 } },
 };
 
+// Well above freezing, because the water temperature estimate can be several degrees off.
+export const ICE_RISK_C = 4;
+
 const lake = (code, name, fish, more) =>
   ({ code, name, kind: 'lake', tau: 7, shore: true, boat: true, reported: false, fish, ...more });
 const river = (code, name, fish, more) =>

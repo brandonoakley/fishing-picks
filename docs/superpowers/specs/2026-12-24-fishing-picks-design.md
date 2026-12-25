@@ -189,21 +189,21 @@ These warn or block; they don't change the score. A blocked window is skipped an
 | River flow above its 10-year 90th percentile: 15,100 cfs on the Cedar at Cedar Rapids, 6,100 cfs on the Iowa below the dam | Blocked for the next 48 hours: "River is very high." Later days show "Very high now, check again before you go." |
 | Flow up more than 25% in 24 hours | Warning: "Rising fast" |
 | Thunderstorms forecast in any hour of the window | Blocked: "Lightning risk" |
-| Gusts of 30 mph or more | Warning; blocked for boat-only waters |
+| Gusts of 30 mph or more, up to the hour that ends the window | Warning; blocked for boat-only waters |
 | Wind chill below 0°F | Warning |
 | DNR says ramp is closed or not recommended | Treated as shore-only |
 
-**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date.
+**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off.
 
 | Situation | Lakes | Rivers |
 |---|---|---|
 | DNR says "Fishable," under 14 days old | Ice fishing picks only, with "The app can't tell if ice is safe. Check thickness yourself." | No picks |
 | DNR says "Not Recommended," or an unknown status | No picks, whatever the estimate says | No picks |
-| DNR says "None," under 14 days old, water 2°C or lower | Open-water picks, with "Ice may be forming. Stay off it." | Same |
-| No status, or an old "Fishable" or "None," water 2°C or lower | No picks | Picks, with "Ice is possible. Stay off it." |
-| No current status, spring thaw | No picks until the estimate has stayed above 4°C for 7 days | Normal |
+| DNR says "None," under 14 days old, water 4°C or lower | Open-water picks, with "Ice may be forming. Stay off it." | Same |
+| No status, or an old "Fishable" or "None," water 4°C or lower | No picks | Picks, with "Ice is possible. Stay off it." |
+| No current status, water above 4°C | No picks unless the estimate was above 4°C on each of the last 7 days, including today | Normal |
 
-This means the seven lakes without DNR reports drop out in deep winter. That's deliberate: we'd be guessing about ice. The page says so.
+This means the seven lakes without DNR reports drop out once their estimate falls to 4°C, usually from late fall until it has been above 4°C for a week in spring. That's deliberate: we'd be guessing about ice. The page says so.
 
 ## Lures
 

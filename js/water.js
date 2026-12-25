@@ -1,4 +1,6 @@
-const HOUR = 3600e3;
+import { ICE_RISK_C } from './data.js';
+
+const HOUR = 3600e3, DAY = 24 * HOUR;
 
 export function tempSeries(air, tau, anchor) {
   const series = new Map();
@@ -27,7 +29,7 @@ export function flowChange(series, now) {
 }
 
 export function thawed(series, today) {
-  const past = [...series].filter(([day]) => day <= today).map(([, c]) => c);
-  // no data must not read as open water
-  return past.length > 0 && (past.every(c => c > 2) || past.slice(-7).every(c => c > 4));
+  const week = [...series].filter(([day]) => day > today - 7 * DAY && day <= today);
+  // a missing day must not read as open water
+  return week.length === 7 && week.every(([, c]) => c > ICE_RISK_C);
 }

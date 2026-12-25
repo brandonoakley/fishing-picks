@@ -34,11 +34,16 @@ const ICE = [
   ['lake', 'Fishable', 14, 1, true, false],
   ['lake', 'Fishable', null, 12, true, true, 'open', null],
   ['river', 'Fishable', 14, 1, false, true, 'open', POSSIBLE],
-  // the 2C boundary, and thawed only matters for a lake above it
-  ['lake', null, null, 2, true, false],
-  ['river', null, null, 2, false, true, 'open', POSSIBLE],
-  ['lake', null, null, 2.1, true, true, 'open', null],
-  ['river', null, null, 2.1, false, true, 'open', null],
+  // the 4C boundary, and thawed only matters for a lake above it
+  ['lake', null, null, 4, true, false],
+  ['river', null, null, 4, false, true, 'open', POSSIBLE],
+  ['lake', null, null, 4.1, true, true, 'open', null],
+  ['lake', null, null, 4.1, false, false],
+  ['river', null, null, 4.1, false, true, 'open', null],
+  ['lake', 'None', 3, 4, true, true, 'open', FORMING],
+  ['river', 'None', 3, 4, false, true, 'open', FORMING],
+  ['lake', 'None', 3, 4.1, false, true, 'open', null],
+  ['river', 'None', 3, 4.1, false, true, 'open', null],
   // a future-dated status is not current; 0 to under 14 days is
   ['lake', 'Fishable', -300, 2, false, false],
   ['lake', 'None', -1, 1, false, false],

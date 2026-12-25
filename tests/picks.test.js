@@ -141,6 +141,17 @@ test('a window with any unchecked hour is skipped; missing gusts and feels-like 
   const noWind = build({ weather: weather({ hour: () => ({ gustMph: null, feelsC: null }) }) });
   assert.deepEqual(today(noWind, 'KEP52', 'crappie').warnings, []);
 });
+test('a gust stamped at the end of a window counts, since it covers the hour before', () => {
+  const result = build({ weather: weather({ hour: n => (n === 24 ? { gustMph: 35 } : {}) }) });
+  assert.equal(today(result, 'KEP52', 'crappie', 'night').window.end, TODAY + 24 * H);
+  assert.deepEqual(today(result, 'KEP52', 'crappie', 'night').warnings, ['Gusts up to 35 mph']);
+  assert.deepEqual(today(result, 'KEP52', 'crappie', 'dusk').warnings, []);
+  assert.equal(today(result, 'COR52', 'catfish', 'night'), undefined);
+  // Dusk ends at 9:30, so its last half hour is covered by the 10 pm entry
+  const later = build({ weather: weather({ hour: n => (n === 22 ? { gustMph: 35 } : {}) }) });
+  assert.deepEqual(today(later, 'KEP52', 'crappie', 'dusk').warnings, ['Gusts up to 35 mph']);
+  assert.deepEqual(today(later, 'KEP52', 'crappie', 'afternoon').warnings, []);
+});
 test('a known danger outranks a missing forecast as the reason', () => {
   const blind = weather({ hour: () => ({ code: null }) });
   assert.equal(refused(build({ weather: blind }), 'KEP52'), 'Forecast is missing');
@@ -192,6 +203,11 @@ test('a lake that thawed under a week ago gets no picks', () => {
   const result = build({ weather: w });
   assert.deepEqual(at(result, 'KEP52'), []);
   assert.match(refused(result, 'KEP52'), /stayed warm/);
+});
+test('a lake with no DNR report and an estimate of 2.25C is refused, though it never fell to 2C', () => {
+  const result = build({ weather: weather({ c: 2.25 }) });
+  assert.deepEqual(at(result, 'PPF57'), []);
+  assert.match(refused(result, 'PPF57'), /^Ice is possible/);
 });
 test('the DNR ice status and its date reach the ice rule', () => {
   const lake = (ice, date) => build({ weather: weather({ c: 1 }), dnr: dnr('MAC52', { ice, date }) });

@@ -1,3 +1,5 @@
+import { ICE_RISK_C } from './data.js';
+
 const refuse = note => ({ allow: false, mode: 'open', note });
 const open = note => ({ allow: true, mode: 'open', note });
 
@@ -12,8 +14,8 @@ export function iceRule({ kind, status, ageDays, c, thawed }) {
   if (current === 'fishable') {
     return { allow: true, mode: 'ice', note: "The app can't tell if ice is safe. Check thickness yourself." };
   }
-  if (current === 'none') return open(c <= 2 ? 'Ice may be forming. Stay off it.' : null);
-  if (c <= 2) {
+  if (current === 'none') return open(c <= ICE_RISK_C ? 'Ice may be forming. Stay off it.' : null);
+  if (c <= ICE_RISK_C) {
     return river ? open('Ice is possible. Stay off it.')
       : refuse('Ice is possible and there is no current DNR ice report.');
   }
