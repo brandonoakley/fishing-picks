@@ -96,7 +96,7 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
 
 ## Waters
 
-All are roughly within 45 minutes of Cedar Rapids. Species come from the DNR's page for each water. Abundance is how common the fish is there: strong 1.0, moderate 0.85, low or unknown 0.65.
+All are roughly within 45 minutes of Cedar Rapids, except the two at Delhi, which are a little farther. Species come from the DNR's page for each water. Abundance is how common the fish is there: strong 1.0, moderate 0.85, low or unknown 0.65.
 
 | Water (DNR code) | Scored species and abundance | Access | DNR reports |
 |---|---|---|---|
@@ -106,19 +106,23 @@ All are roughly within 45 minutes of Cedar Rapids. Species come from the DNR's p
 | Cedar River, La Porte City to Cedar Rapids (RCR57) | catfish 0.85, walleye 0.85, largemouth 0.65, bluegill 0.65 | shore | yes |
 | Iowa River below Coralville Dam (RIR52) | walleye 0.85, catfish 0.65 | shore | yes |
 | Wapsipinicon River, Troy Mills to Oxford Junction (RWR53) | walleye 0.85, catfish 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
+| Maquoketa River below Delhi Dam (RMR28) | walleye 1.0, catfish 1.0 | shore | yes |
 | Kent Park Lake (KEP52) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65 | shore, boat | no |
 | Prairie Park Fishery (PPF57) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65, walleye 0.65 | shore, boat | no |
+| Lake Delhi (DEL28) | crappie 1.0, largemouth 0.85, bluegill 0.85, catfish 0.65, walleye 0.65 | shore, boat | no |
 | Rodgers Park Lake (ROG06) | crappie, bluegill, largemouth, catfish: all 0.65 | shore, boat | no |
 | Terry Trueblood Lake (SAL52) | crappie, bluegill, largemouth, catfish, walleye: all 0.65 | shore, boat | no |
 | Cedar Lake (CEL57) | catfish, largemouth, bluegill, crappie: all 0.65 | shore | no |
 | Seminole Valley Park Lakes (SVP57) | crappie, bluegill, largemouth, catfish: all 0.65 | shore | no |
 | Mount Vernon Quarry (MVQ57) | bluegill, largemouth, catfish: all 0.65 | shore | no |
 
-Abundance is a judgment from DNR summaries. The Macbride, Pleasant Creek and Coralville summaries are from September 2026; Kent Park and Prairie Park are from 2019. Waters with no summary use 0.65. River abundance is the weakest: the DNR's river pages have only short summaries, from 2016 (Cedar, Wapsipinicon) and 2019 (Iowa).
+Abundance is a judgment from DNR summaries. The Macbride, Pleasant Creek and Coralville summaries are from September 2026; Lake Delhi's is from December 2025; Kent Park and Prairie Park are from 2019. Waters with no summary use 0.65. River abundance is the weakest: the DNR's river pages have only short summaries, from 2016 (Cedar, Wapsipinicon), 2019 (Iowa) and December 2025 (Maquoketa).
 
 **Other fish.** When a DNR report mentions a species the app doesn't score, such as wiper, white bass or musky, the water shows "DNR also reports: wiper, Fair." These don't get a score because we have no feeding data good enough to support one.
 
 The Wapsipinicon was added on December 24, 2026. Its DNR reports are on the Jones County page. Smallmouth bass and northern pike are two of its best fish, but they aren't scored. The stretch above Troy Mills is left out.
+
+The Maquoketa River below Delhi Dam and Lake Delhi were added the same day. The river's DNR reports are on the Delaware County page and cover the whole river above Monticello. All bass are catch and release for about 4.5 miles below the dam, so its cards say so. Smallmouth bass are a main draw there but aren't scored.
 
 ## How the score works
 
@@ -141,7 +145,7 @@ With no DNR report for that water and species, `w` is 0 and the science score st
 - **Stay home:** under 45.
 - **Ice picks are never Go,** whatever the score and report.
 
-By score alone, a year of real weather gave a Go every day from April 8 to November 22, with about 42 a day in July. Weather can't separate one summer day from the next, but local reports can. So Go will be rare, and the seven lakes without DNR reports can't be Go.
+By score alone, a year of real weather gave a Go every day from April 8 to November 22, with about 42 a day in July. Weather can't separate one summer day from the next, but local reports can. So Go will be rare, and the eight lakes without DNR reports can't be Go.
 
 ### Temperature
 
@@ -210,7 +214,7 @@ These warn or block; they don't change the score. A blocked window is skipped an
 
 | Check | What happens |
 |---|---|
-| River flow above its 10-year 90th percentile: 15,100 cfs on the Cedar at Cedar Rapids, 6,100 cfs on the Iowa below the dam, 3,990 cfs on the Wapsipinicon near Anamosa | Blocked for the next 48 hours: "River is very high." Later days show "Very high now, check again before you go." |
+| River flow above its 10-year 90th percentile: 15,100 cfs on the Cedar at Cedar Rapids, 6,100 cfs on the Iowa below the dam, 3,990 cfs on the Wapsipinicon near Anamosa, 608 cfs on the Maquoketa at Manchester | Blocked for the next 48 hours: "River is very high." Later days show "Very high now, check again before you go." |
 | Flow up more than 25% in 24 hours | Warning: "Rising fast" |
 | Thunderstorms forecast in any hour of the window | Blocked: "Lightning risk" |
 | Gusts of 30 mph or more, up to the hour that ends the window | Warning; blocked for boat-only waters |
@@ -236,7 +240,7 @@ These warn or block; they don't change the score. A blocked window is skipped an
 | DNR says "None," current, water above 4°C | Normal | Normal |
 | No current status, water above 4°C | No picks unless thawed | Normal |
 
-This means the seven lakes without DNR reports drop out once their estimate falls to 4°C, usually from late fall until it has been above 4°C for a week in spring. That's deliberate: we'd be guessing about ice. The page says so.
+This means the eight lakes without DNR reports drop out once their estimate falls to 4°C, usually from late fall until it has been above 4°C for a week in spring. That's deliberate: we'd be guessing about ice. The page says so.
 
 ## Lures
 
@@ -267,11 +271,11 @@ These are builder-facing calls, made on the owner's behalf:
 
 - **Page:** plain HTML, CSS and JavaScript, with no framework. It reads weather and rivers live each time it opens.
 - **Weather:** Open-Meteo only, replacing the National Weather Service source discussed earlier. One request covers past and forecast temperature, cloud, wind, storms, sunrise and sunset, with no key. It's free for non-commercial use.
-- **Rivers:** the new USGS service, `api.waterdata.usgs.gov`. The older `waterservices.usgs.gov` closes on February 22, 2027, so don't use it. Flow comes from 05464500 (Cedar), 05453520 (Iowa) and 05421740 (Wapsipinicon). Palo returns more than one temperature series, and one is blank and out of date, so take the newest reading that has a value.
-- **Daily helper:** a scheduled GitHub Actions job runs one script each morning. It requests the DNR's Linn, Johnson and Jones county report pages, pulls out ratings, dates, comments, ice and ramp conditions, and saves one data file beside the page.
+- **Rivers:** the new USGS service, `api.waterdata.usgs.gov`. The older `waterservices.usgs.gov` closes on February 22, 2027, so don't use it. Flow comes from 05464500 (Cedar), 05453520 (Iowa), 05421740 (Wapsipinicon) and 05416900 (Maquoketa at Manchester, upstream of Lake Delhi, the nearest live gauge). Palo returns more than one temperature series, and one is blank and out of date, so take the newest reading that has a value.
+- **Daily helper:** a scheduled GitHub Actions job runs one script each morning. It requests the DNR's Linn, Johnson, Jones and Delaware county report pages, pulls out ratings, dates, comments, ice and ramp conditions, and saves one data file beside the page.
 - **Hosting:** GitHub Pages, which is free. Free hosting needs a public repository, so the page, code and collected DNR reports would all be public. Trips are never sent there, and nothing personal goes in the repository.
 
-The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57` (Linn), `County=52` (Johnson) and `County=53` (Jones). The Wapsipinicon is the only water used from the Jones page, so a week without its report doesn't fail the run. Each water is a heading linking to `LakeDetails/<code>` or, for rivers, `RiverStreamDetails/<code>`. Each species is a line such as "Black Crappie - Slow" followed by a comment that usually ends "Last updated on 12/22/2026".
+The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57` (Linn), `County=52` (Johnson), `County=53` (Jones) and `County=28` (Delaware). The last two each have only one water the app uses, so a week without its report doesn't fail the run. Each water is a heading linking to `LakeDetails/<code>` or, for rivers, `RiverStreamDetails/<code>`. Each species is a line such as "Black Crappie - Slow" followed by a comment that usually ends "Last updated on 12/22/2026".
 
 **Test first:** whether the DNR site accepts requests from GitHub's servers. We've only tried it from the owner's computer. If it's refused, stop and come back to the owner; don't work around it.
 

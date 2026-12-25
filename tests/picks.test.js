@@ -21,7 +21,7 @@ function weather({ c = 25, hour = () => ({}) } = {}) {
 const steady = (cfs, time = NOW) => range(-30, 1, n => ({ time: time + n * H, cfs }));
 const rivers = (over = {}) => ({
   readings: { '05464420': [{ c: 24, time: NOW - H }] },
-  flow: { '05464500': steady(5000), '05453520': steady(2000), '05421740': steady(1200) }, ...over,
+  flow: { '05464500': steady(5000), '05453520': steady(2000), '05421740': steady(1200), '05416900': steady(400) }, ...over,
 });
 const dnr = (code, entry) => ({ collected: '2026-07-15T12:00:00Z',
   waters: { [code]: { ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: null, fish: [], ...entry } } });
@@ -218,7 +218,7 @@ test('rising water changes and explains river scores only', () => {
 test('cold lakes without a current ice report get no picks, and rivers warn first', () => {
   const hour = () => ({ gustMph: 35 });
   const result = build({ weather: weather({ c: 1, hour }), rivers: null });
-  assert.deepEqual([...new Set(result.picks.map(p => p.water.code))], ['RCR57', 'RIR52', 'RWR53']);
+  assert.deepEqual([...new Set(result.picks.map(p => p.water.code))], ['RCR57', 'RIR52', 'RWR53', 'RMR28']);
   assert.match(refused(result, 'MAC52'), /^Ice is possible/);
   assert.deepEqual(today(result, 'RCR57', 'walleye').warnings, ['Ice is possible. Stay off it.', RIVER, 'Gusts up to 35 mph']);
 });
@@ -571,7 +571,7 @@ test('boat and shore filters', () => {
   const codes = (result, access) => [...new Set(groupPicks(result.picks, { access }).map(g => g.lead.water.code))].sort();
   const closed = build({ dnr: dnr('PLC57', { ramp: 'Closed' }) });
   assert.equal(today(closed, 'PLC57', 'bass').shoreOnly, true);
-  assert.deepEqual(codes(closed, 'boat'), ['COR52', 'KEP52', 'MAC52', 'PPF57', 'ROG06', 'SAL52']);
+  assert.deepEqual(codes(closed, 'boat'), ['COR52', 'DEL28', 'KEP52', 'MAC52', 'PPF57', 'ROG06', 'SAL52']);
   assert.deepEqual(codes(closed, 'shore'), WATERS.map(w => w.code).filter(c => c !== 'COR52').sort());
   assert.equal(refused(build({ dnr: dnr('COR52', { ramp: 'Closed' }) }), 'COR52'), 'Boat ramp is closed');
   const frozen = build({ rivers: null, weather: weather({ c: 1 }), dnr: dnr('COR52', { ice: 'Fishable', date: '2026-07-15' }) });

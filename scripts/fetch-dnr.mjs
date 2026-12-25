@@ -78,7 +78,7 @@ export function parseReport(html) {
 
 export async function run(fetchFn, outPath) {
   const waters = {};
-  for (const county of [57, 52, 53]) {
+  for (const county of [57, 52, 53, 28]) {
     const res = await fetchFn(PAGE + county,
       { headers: { 'User-Agent': 'fishing-picks' }, signal: AbortSignal.timeout(30000) });
     if (res.status !== 200) throw new Error(`County ${county}: HTTP ${res.status}`);

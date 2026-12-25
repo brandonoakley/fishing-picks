@@ -34,8 +34,12 @@ export const WATERS = [
   // Troy Mills to Oxford Junction
   river('RWR53', 'Wapsipinicon River', { walleye: .85, catfish: .85, bass: .65, crappie: .65, bluegill: .65 },
     { flowSite: '05421740', highCfs: 3990 }),
+  // The nearest live gauge is upstream of Lake Delhi, at Manchester.
+  river('RMR28', 'Maquoketa River below Delhi Dam', { walleye: 1, catfish: 1 },
+    { flowSite: '05416900', highCfs: 608, rule: 'All bass are catch and release for about 4.5 miles below the dam.' }),
   lake('KEP52', 'Kent Park Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }),
   lake('PPF57', 'Prairie Park Fishery', { bluegill: .85, crappie: .85, bass: .85, catfish: .65, walleye: .65 }, { tau: 14 }),
+  lake('DEL28', 'Lake Delhi', { crappie: 1, bass: .85, bluegill: .85, catfish: .65, walleye: .65 }),
   lake('ROG06', 'Rodgers Park Lake', { crappie: .65, bluegill: .65, bass: .65, catfish: .65 }),
   lake('SAL52', 'Terry Trueblood Lake', { crappie: .65, bluegill: .65, bass: .65, catfish: .65, walleye: .65 }),
   lake('CEL57', 'Cedar Lake', { catfish: .65, bass: .65, bluegill: .65, crappie: .65 }, { boat: false }),

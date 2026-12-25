@@ -79,6 +79,7 @@ function card({ lead, also }, now) {
     el('p', { className: 'time' }, windowText(window, now)),
     whyNotGo ? el('p', {}, whyNotGo) : null,
     shoreOnly || boatOnly ? el('p', {}, el('strong', {}, boatOnly ? 'Boat only' : 'Shore only')) : null,
+    water.rule ? el('p', {}, water.rule) : null,
     el('p', {}, `Water ${tempText(c, measured)}`),
     warnings.map(warning),
     el('p', {}, dnrReport),
