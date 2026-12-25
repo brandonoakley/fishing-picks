@@ -1,0 +1,98 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseReport, run } from '../scripts/fetch-dnr.mjs';
+
+const page = (name) => readFileSync(new URL(`fixtures/${name}.html`, import.meta.url), 'utf8');
+const linn = page('linn'), johnson = page('johnson'), headings = page('headings');
+
+test('Linn page', () => {
+  const r = parseReport(linn);
+  assert.deepEqual(Object.keys(r), ['RCR57', 'PLC57']);
+  assert.deepEqual(r.PLC57, { name: 'Pleasant Creek Lake', ice: 'None', ramp: 'Useable', waterTempF: null,
+    comment: 'Very few anglers out this week.', date: '2026-12-22', fish: [] });
+  assert.equal(r.RCR57.name, 'Cedar River (La Porte City to Cedar Rapids)');
+  assert.equal(r.RCR57.comment, null);
+  assert.equal(r.RCR57.date, '2026-12-16');
+  assert.deepEqual(r.RCR57.fish, [{ code: 'WAE', name: 'Walleye', rating: 'Fair',
+    comment: 'Use a jig tipped with a soft plastic or minnow.', date: '2026-12-16' }]);
+});
+
+test('Johnson page', () => {
+  const r = parseReport(johnson);
+  assert.deepEqual(Object.keys(r), ['COR52', 'RIR52', 'MAC52']);
+  const fish = Object.fromEntries(r.MAC52.fish.map((f) => [f.code, [f.rating, f.date]]));
+  assert.deepEqual(fish.BLC, ['Slow', '2026-12-22']);
+  assert.deepEqual(fish.WHC, ['Fair', '2026-12-22']);
+  assert.equal(r.MAC52.date, '2026-12-22');
+});
+
+test('h6 species, unsure rating, temperature, blanks and entities', () => {
+  const r = parseReport(headings);
+  assert.deepEqual(Object.keys(r), ['COR52']);
+  assert.deepEqual(r.COR52, { name: 'Coralville Reservoir', ice: null, ramp: null, waterTempF: 38,
+    comment: null, date: '2026-12-23', fish: [
+      { code: 'BLC', name: 'Black Crappie', rating: 'Status Unsure', comment: null, date: null },
+      { code: 'WAE', name: 'Walleye', rating: 'Good', comment: 'Jigs & minnows.', date: '2026-12-23' },
+    ] });
+});
+
+test('impossible date counts as none; entities decode once', () => {
+  const r = parseReport(headings.replace('12/23/2026', '13/45/2026').replace('Jigs &amp; minnows', 'a&#160;&amp;lt; &#99999999; b'));
+  assert.equal(r.COR52.date, null);
+  assert.equal(r.COR52.fish[1].date, null);
+  assert.equal(r.COR52.fish[1].comment, 'a &lt; &#99999999; b.');
+});
+
+test('only "Last updated on" dates a rating', () => {
+  const r = parseReport(headings.replace('Last updated on 12/23/2026', 'Stocked 10/01/2026'));
+  assert.equal(r.COR52.fish[1].date, null);
+  assert.equal(r.COR52.date, '2026-10-01');
+});
+
+test('no water headings', () => {
+  assert.deepEqual(parseReport('<html><p>Down for maintenance</p></html>'), {});
+});
+
+const out = () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dnr-'));
+  const file = join(dir, 'dnr.json');
+  writeFileSync(file, 'last good');
+  return { dir, file };
+};
+const serve = (...bodies) => async () => new Response(bodies.shift());
+
+test('saves merged waters, Linn then Johnson, and reports the missing', async (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  const { dir, file } = out();
+  const urls = [];
+  const pages = serve(linn, '<p></p>');
+  await run((url, options) => {
+    urls.push(url);
+    assert.equal(options.headers['User-Agent'], 'fishing-picks');
+    assert.ok(options.signal);
+    return pages();
+  }, file);
+  assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52']);
+  const saved = JSON.parse(readFileSync(file, 'utf8'));
+  assert.ok(!Number.isNaN(Date.parse(saved.collected)));
+  assert.deepEqual(Object.keys(saved.waters), ['RCR57', 'PLC57']);
+  assert.match(log.mock.calls[0].arguments[0], /MAC52.*COR52.*RIR52/);
+  assert.deepEqual(readdirSync(dir), ['dnr.json']);
+});
+
+for (const [why, fetchFn, message] of [
+  ['failed request', async () => { throw new Error('offline'); }, /offline/],
+  ['second request failing', (() => { let n = 0; return async () => { if (n++) throw new Error('offline'); return new Response(linn); }; })(), /offline/],
+  ['non-200', async () => new Response('refused', { status: 403 }), /403/],
+  ['no expected waters', serve('<p></p>', '<p></p>'), /none of the expected/],
+]) {
+  test(`${why} leaves the old file alone`, async () => {
+    const { dir, file } = out();
+    await assert.rejects(run(fetchFn, file), message);
+    assert.equal(readFileSync(file, 'utf8'), 'last good');
+    assert.deepEqual(readdirSync(dir), ['dnr.json']);
+  });
+}
