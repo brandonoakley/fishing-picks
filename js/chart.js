@@ -1,4 +1,4 @@
-import { hourText } from './format.js';
+import { hourText, scoreText } from './format.js';
 import { GO, MAYBE } from './score.js';
 
 const STEP = 26, SIDE = 26, TOP = 34, PLOT = 170, BASE = TOP + PLOT, HEIGHT = BASE + 50;
@@ -23,6 +23,10 @@ function stretches(scores) {
   return found.filter(s => s.length)
     .map(s => s.length > 1 ? s : [[s[0][0] - 4, s[0][1]], [s[0][0] + 4, s[0][1]]]);
 }
+
+// Gray stripes over hours with no wind forecast, whose scores may be too high.
+const unsureStripes = hours => hours.map(({ unsure }, i) => unsure
+  ? svg('rect', { class: 'unsure', x: x(i) - STEP / 2, width: STEP, y: TOP, height: PLOT }) : null);
 
 const pathOf = points => `M${points.map(p => p.join()).join(' L')}`;
 
@@ -50,7 +54,7 @@ function curve(hours, id) {
 export function drawSmallChart(hours, id) {
   const left = x(0), top = TOP - 6;
   return svg('svg', { class: 'small', viewBox: `${left} ${top} ${x(hours.length - 1) - left} ${BASE - top + 3}`,
-    preserveAspectRatio: 'none', 'aria-hidden': 'true' }, curve(hours, id));
+    preserveAspectRatio: 'none', 'aria-hidden': 'true' }, unsureStripes(hours), curve(hours, id));
 }
 
 const BANDS = [['bad', 0, MAYBE], ['maybe', MAYBE, GO], ['go', GO, 100]];
@@ -63,18 +67,19 @@ export function drawChart(hours, chosen, now) {
   return svg('svg', { width, height: HEIGHT, viewBox: `0 0 ${width} ${HEIGHT}`, 'aria-hidden': 'true' },
     BANDS.map(([name, from, to]) =>
       svg('rect', { class: `band ${name}`, x: 0, width, y: y(to), height: y(from) - y(to) })),
+    unsureStripes(hours),
     svg('line', { class: 'chosen', x1: x(chosen), x2: x(chosen), y1: TOP, y2: BASE }),
     Object.keys(point.fish).flatMap(id => stretches(hours.map(h => h.fish[id])).map(line =>
       svg('path', { class: `fish-line ${id}`, d: pathOf(line) }))),
     Object.entries(point.fish).map(([id, score]) => score === null ? null
       : svg('circle', { class: `dot ${id}`, cx: x(chosen), cy: y(score), r: 5 })),
-    hours.flatMap(({ start, score }, i) => {
+    hours.flatMap(({ start, score, unsure }, i) => {
       if (i % 3) return [];
       // "Fri 5 AM" puts the day on its own line, once per day.
       const [day, ...time] = hourText(start, now).split(' ');
       const named = /^[A-Z]/.test(day), previous = i ? hourText(hours[i - 3].start, now).split(' ')[0] : null;
       return [
-        svg('text', { class: 'score', x: x(i), y: y(score ?? 0) - 12 }, score === null ? '?' : String(score)),
+        svg('text', { class: 'score', x: x(i), y: y(score ?? 0) - 12 }, score === null ? '?' : scoreText({ score, unsure })),
         svg('text', { x: x(i), y: BASE + 20 }, i === 0 ? 'Now' : named ? time.join(' ') : hourText(start, now)),
         named && day !== previous ? svg('text', { class: 'score', x: x(i), y: BASE + 40 }, day) : null,
       ];

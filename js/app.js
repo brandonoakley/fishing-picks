@@ -7,7 +7,7 @@ import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
   STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
-  hourText, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
+  hourText, scoreText, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
 } from './format.js';
 
 const MIN = 60e3;
@@ -98,26 +98,28 @@ function card({ lead, also }, now) {
     el('p', {}, `Confidence: ${lead.confidence}`));
 }
 
-function hourDetail({ start, score, label, pick, reason, weather }, now, place) {
+function hourDetail({ start, score, label, pick, go, reason, unsure, weather }, now, place) {
   const time = start <= now ? 'Now' : hourText(start, now);
   const { water, speciesId, mode, reasons, warnings, shoreOnly, boatOnly } = pick ?? {};
-  const top = el('p', { className: 'top' }, el('span', {}, time), scoreChip({ score, label }));
+  const top = el('p', { className: 'top' }, el('span', {}, time), scoreChip({ score, label, unsure }));
   if (!pick) return el('article', { className: label ? 'bad' : 'home' }, top, el('p', {}, `${reason}.`));
   return el('article', { className: levelOf(score) },
     top,
     el('h3', {}, `${place ? 'Best fish: ' : `Best bet: ${water.name}, `}${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
     shoreOnly || boatOnly ? el('p', {}, el('strong', {}, boatOnly ? 'Boat only' : 'Shore only')) : null,
     water.rule ? el('p', {}, water.rule) : null,
+    go ? el('p', {}, `Also Go: ${place ? '' : `${go.pick.water.name}, `}${fishName(go.pick.speciesId)} (${go.score})`) : null,
     warnings.map(warning),
+    unsure ? el('p', {}, 'The real score may be lower.') : null,
     reasonList([...reasons, ...weather.map(text => ({ good: false, text }))]),
     weather.length ? el('p', {}, `Fish activity ${pick.score}. Weather takes off ${pick.score - score}.`) : null);
 }
 
 // Names each line, with its score at the chosen hour, then what the background colors mean.
-const legend = ({ start, fish }, now) => el('div', { className: 'legend' },
+const legend = ({ start, fish, unsure }, now) => el('div', { className: 'legend' },
   el('p', {}, `Fish scores, ${start <= now ? 'now' : hourText(start, now)}:`),
   el('ul', {}, Object.entries(fish).map(([id, score]) => el('li', {},
-    el('span', { className: `key ${id}`, ariaHidden: 'true' }), `${fishName(id)} `, el('strong', {}, score ?? 'none')))),
+    el('span', { className: `key ${id}`, ariaHidden: 'true' }), `${fishName(id)} `, el('strong', {}, score === null ? 'none' : scoreText({ score, unsure }))))),
   el('ul', { className: 'levels' }, [['bad', 'Stay home, under 45'], ['maybe', 'Maybe'], ['go', 'Good, 65 or more']].map(([level, text]) =>
     el('li', {}, el('span', { className: `swatch ${level}`, ariaHidden: 'true' }), text))));
 
@@ -153,8 +155,8 @@ function createGraph(chart, detail, place) {
   return draw;
 }
 
-const scoreChip = ({ score, label }) =>
-  label ? el('span', { className: `label ${levelOf(score)}` }, `${score} ${label}`) : null;
+const scoreChip = ({ score, label, unsure }) =>
+  label ? el('span', { className: `label ${levelOf(score)}` }, `${scoreText({ score, unsure })} ${label}`) : null;
 
 // Each water keeps its own elements, so a redraw leaves it open and scrolled where it was.
 const placeRows = new Map(WATERS.map(({ code, name }) => {
@@ -206,7 +208,7 @@ function drawHours(now) {
   if (!all.length) return;
   const view = outlook(all), current = all[0];
   fill($('hours-now'),
-    el('h2', { tabIndex: -1 }, current.score === null ? 'Now: no score' : `Now: ${current.score}`,
+    el('h2', { tabIndex: -1 }, current.score === null ? 'Now: no score' : `Now: ${scoreText(current)}`,
       current.label ? el('span', { className: `label ${levelOf(current.score)}` }, current.label) : null),
     el('p', {}, view ? outlookText(view, now) : `${current.reason}.`));
   drawAllGraph(all, now);

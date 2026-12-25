@@ -35,7 +35,7 @@ export function iceRule({ kind, status, ageDays, ageOnDay, c, thawed, stayedCold
 
 const RAMP_BLOCKS = { closed: 'Boat ramp is closed', 'not recommended': "Boat ramp isn't recommended" };
 
-const NO_WIND = 'Wind forecast is missing';
+export const NO_WIND = 'Wind forecast is missing';
 
 export function windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp }) {
   const warnings = [];

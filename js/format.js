@@ -84,11 +84,15 @@ export function notices({ weather, weatherAt, dnr, errors, loading, unchecked, n
   ].filter(Boolean);
 }
 
-export function outlookText({ sooner, later, worthIt }, now) {
+// "75?" when the wind forecast is missing, so the real score may be lower.
+export const scoreText = ({ score, unsure }) => `${score}${unsure ? '?' : ''}`;
+
+export function outlookText({ sooner, later, worthIt, unsure }, now) {
   const when = hour => `${hourText(hour.start, now)} (${hour.score})`;
-  if (!worthIt) return `Nothing reaches 45 in the next 48 hours.${later ? ` The least bad hour is ${when(later)}.` : ''}`;
-  if (!later) return 'Nothing in the next 48 hours is clearly better than now.';
-  return `${sooner ? `Better at ${when(sooner)}. ` : ''}Best at ${when(later)}.`;
+  const note = unsure ? ' Wind forecast is missing for some hours.' : '';
+  if (!worthIt) return `Nothing ${unsure ? 'with a full forecast ' : ''}reaches 45 in the next 48 hours.${later ? ` The least bad hour is ${when(later)}.` : ''}${note}`;
+  if (!later) return `Nothing in the next 48 hours is clearly better than now.${note}`;
+  return `${sooner ? `Better at ${when(sooner)}. ` : ''}Best at ${when(later)}.${note}`;
 }
 
 export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)} (${later.score})` : 'About as good now as it gets';

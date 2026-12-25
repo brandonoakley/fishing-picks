@@ -127,3 +127,50 @@ test('weather lowers every fish, a storm zeroes them and a missing forecast leav
   assert.ok(Object.values(at15({ code: 95 })).every(s => s === 0));
   assert.ok(Object.values(at15({ cloud: null })).every(s => s === null));
 });
+const reported = (rating, ...codes) => ({ waters: Object.fromEntries(codes.map(code => [code, {
+  ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: '2026-07-14',
+  fish: ['WAE', 'CCF', 'LMB', 'BLC', 'BLG'].map(id => ({ code: id, name: id, rating, comment: null, date: '2026-07-14' })),
+}])) });
+test('a Go wins a tie, and is named when a higher score is only Good', () => {
+  const { all, places } = buildHours({ weather: weather(), rivers, dnr: reported('Good', 'PLC57'), now: NOW });
+  const own = places.find(p => p.water.code === 'PLC57').hours;
+  let ties = 0;
+  all.forEach((hour, i) => {
+    if (own[i].label !== 'Go') return;
+    if (own[i].score === hour.score) {
+      ties++;
+      assert.equal(hour.label, 'Go');
+    }
+    if (hour.label === 'Go') return assert.equal(hour.go, null);
+    assert.deepEqual([hour.go.pick.water.code, hour.go.pick.label], ['PLC57', 'Go']);
+    assert.ok(hour.go.score >= 65 && hour.go.score < hour.score);
+  });
+  assert.ok(ties);
+  const kent = buildHours({ weather: weather(), rivers, dnr: reported('Good', 'KEP52'), now: NOW }).all;
+  assert.ok(kent.some(h => h.label === 'Good' && h.go?.pick.water.code === 'KEP52'));
+  // A Go that the weather takes under 65 isn't one for that hour.
+  const windy = buildHours({ weather: weather({ hour: () => ({ gustMph: 35 }) }), rivers, dnr: reported('Good', 'KEP52'), now: NOW }).all;
+  assert.ok(windy.every(h => h.go === null));
+});
+test('an hour with no wind forecast is marked, and is never called the best', () => {
+  for (const missing of [{ gustMph: null }, { feelsC: null }]) {
+    const hours = build({ hour: n => ({ gustMph: 35, ...(n === 18 && missing) }) }, { species: 'bass' });
+    assert.deepEqual(hours.filter(h => h.unsure).map(h => h.start), [TODAY + 17 * H]);
+    assert.equal(hours[5].reason, 'Wind forecast is missing');
+    const { later, sooner } = outlook(hours);
+    assert.ok(!later.unsure && !sooner?.unsure);
+    assert.match(outlookText(outlook(hours), NOW), /Wind forecast is missing for some hours\.$/);
+  }
+  const fromNow = outlook(build({ hour: n => ({ gustMph: n === 13 ? null : 35 }) }, { species: 'bass' }));
+  assert.ok(fromNow.now.unsure && fromNow.later);
+  assert.equal(outlook(build({ hour: () => ({ gustMph: null }) })), null);
+});
+test('waters are not ranked by an hour with no wind forecast', () => {
+  const { places } = load({ hour: n => ({ gustMph: n === 20 ? null : 45 }) });
+  for (const { hours, best } of places.filter(p => p.open)) assert.equal(best, Math.max(0, ...hours.filter(h => !h.unsure).map(h => h.score)));
+});
+test('weather that takes nothing off the score is not listed', () => {
+  const [slight] = build({ hour: () => ({ gustMph: 15.1, feelsC: 9.9 }) });
+  assert.deepEqual([slight.weather, slight.score], [[], slight.pick.score]);
+  for (const h of build({ hour: n => ({ gustMph: 14 + n / 10, feelsC: 9.9 }) })) assert.equal(h.weather.length > 0, h.score < h.pick.score);
+});

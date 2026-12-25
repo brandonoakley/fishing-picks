@@ -60,6 +60,7 @@ summary { min-height: 2.75rem; padding: .6rem 0; font-weight: 700; cursor: point
 .hours-chart .chosen { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; }
 .hours-chart .dot { fill: var(--fish); stroke: var(--bg); stroke-width: 2; }
 .band { fill: var(--level); opacity: .16; }
+.unsure { fill: var(--home); opacity: .35; }
 .fish-line { fill: none; stroke: var(--fish); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .walleye { --fish: var(--walleye); }
 .catfish { --fish: var(--catfish); }
