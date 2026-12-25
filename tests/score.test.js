@@ -77,3 +77,20 @@ test('waters table is consistent', () => {
   assert.deepEqual(WATERS.filter(w => w.tau === 14).map(w => w.code), ['MAC52', 'PLC57', 'PPF57']);
   for (const w of WATERS) for (const id of Object.keys(w.fish)) assert.ok(SPECIES[id], `${w.code} ${id}`);
 });
+test('river changes of exactly 5, -5 and 25, and exactly 48 hours ahead', () => {
+  assert.equal(riverFactor('catfish', 5, 5), 1.1); assert.equal(riverFactor('catfish', -5, 5), 1);
+  assert.equal(riverFactor('catfish', 25, 5), 1.1); assert.equal(riverFactor('walleye', 25, 5), 1);
+  assert.equal(riverFactor('catfish', 30, 48), .7);
+});
+test('medium confidence, and a window drops a step only after 3 days', () => {
+  assert.equal(confidence({ measured: false, hasReport: true, daysAhead: 1 }), 'medium');
+  assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 3 }), 'high');
+  assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 4 }), 'medium');
+});
+test('a rating can be a number, for averaged reports', () => {
+  const s = rating => scorePick({ ...base, report: { rating, ageDays: 0 } });
+  assert.deepEqual(s(25), s('Slow'));
+  assert.equal(s(40).score, 61);
+  assert.equal(s(40).factors.find(f => f.id === 'report').value, .4);
+  assert.equal(s(NaN).score, 82);
+});

@@ -1,0 +1,320 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SPECIES, WATERS } from '../js/data.js';
+import { buildPicks, groupPicks } from '../js/picks.js';
+
+const H = 3600e3, D = 24 * H;
+const TODAY = Date.UTC(2026, 6, 15, 5); // Wednesday, midnight in Cedar Rapids
+const NOW = TODAY + 12 * H;
+const RIVER = 'River level unknown, check before you go.';
+
+const range = (from, to, f) => Array.from({ length: to - from }, (_, i) => f(from + i));
+function weather({ c = 25, hour = () => ({}) } = {}) {
+  return {
+    days: range(0, 8, i => ({ start: TODAY + i * D, sunrise: TODAY + i * D + 5.75 * H, sunset: TODAY + i * D + 20.5 * H })),
+    air: range(-60, 8, i => ({ start: TODAY + i * D, c })),
+    // hour(n) is given the hours since today began
+    hours: range(0, 192, n => ({ time: TODAY + n * H, cloud: 0, gustMph: 5, feelsC: 20, code: 0, ...hour(n) })),
+  };
+}
+const steady = (cfs, time = NOW) => range(-30, 1, n => ({ time: time + n * H, cfs }));
+const rivers = (over = {}) => ({
+  readings: { '05464420': [{ c: 24, time: NOW - H }] },
+  flow: { '05464500': steady(5000), '05453520': steady(2000) }, ...over,
+});
+const dnr = (code, entry) => ({ collected: '2026-07-15T12:00:00Z',
+  waters: { [code]: { ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: null, fish: [], ...entry } } });
+const fish = (code, rating, date, more) => ({ code, name: code, rating, comment: null, date, ...more });
+const build = over => buildPicks({ weather: weather(), rivers: rivers(), dnr: null, now: NOW, ...over });
+const at = (result, code, speciesId) =>
+  result.picks.filter(p => p.water.code === code && (!speciesId || p.speciesId === speciesId));
+const today = (result, code, speciesId, windowId = 'dusk') =>
+  at(result, code, speciesId).find(p => p.window.id === windowId && p.window.dayStart === TODAY);
+const refused = (result, code) => result.notRecommended.find(n => n.water.code === code)?.reason;
+
+test('a pick has every part the page needs', () => {
+  const p = today(build(), 'KEP52', 'crappie');
+  assert.deepEqual(Object.keys(p).sort(), ['c', 'confidence', 'dnrTip', 'id', 'label', 'lure', 'measured', 'mode', 'reasons',
+    'score', 'shoreOnly', 'speciesId', 'warnings', 'water', 'window'].sort());
+  assert.equal(p.id, `KEP52|crappie|${TODAY + 18.5 * H}`);
+  assert.equal(p.water, WATERS.find(w => w.code === 'KEP52'));
+  assert.deepEqual([p.score, p.label, p.lure, p.dnrTip, p.c, p.mode, p.shoreOnly],
+    [85, 'Go', 'Small jig, deeper, around brush', null, 25, 'open', false]);
+});
+test('covers 7 days for every water and species, without finished windows', () => {
+  const { picks, notRecommended } = build();
+  assert.deepEqual(notRecommended, []);
+  const perSpecies = 6 * 5 + 4; // today's dawn is over at noon
+  assert.equal(picks.length, perSpecies * WATERS.reduce((n, w) => n + Object.keys(w.fish).length, 0));
+  assert.ok(picks.every(p => p.window.end > NOW));
+});
+test('without a DNR file, picks still appear and none has high confidence', () => {
+  const { picks, alsoReported } = build({ dnr: null });
+  assert.ok(picks.some(p => p.label === 'Go'));
+  assert.ok(picks.every(p => p.confidence !== 'high'));
+  assert.deepEqual(alsoReported, []);
+});
+test('without weather there are no picks, and every water says so', () => {
+  const { picks, notRecommended } = build({ weather: null });
+  assert.deepEqual(picks, []);
+  assert.equal(notRecommended.length, WATERS.length);
+  assert.ok(notRecommended.every(n => n.reason === 'Forecast is missing'));
+});
+
+test('without river data, the Cedar uses an estimate and warns', () => {
+  for (const none of [null, { readings: {}, flow: {} }]) {
+    const cedar = at(build({ rivers: none }), 'RCR57');
+    assert.ok(cedar.length);
+    for (const p of cedar) {
+      assert.equal(p.c, 25);
+      assert.equal(p.measured, false);
+      assert.ok(p.warnings.includes(RIVER));
+    }
+  }
+});
+test('the Cedar sensor is measured today and only starts the estimate for later days', () => {
+  const result = build();
+  for (const p of at(result, 'RCR57')) assert.equal(p.measured, p.window.dayStart === TODAY);
+  assert.equal(today(result, 'RCR57', 'catfish').c, 24);
+  const tomorrow = at(result, 'RCR57').find(p => p.window.dayStart === TODAY + D);
+  assert.ok(tomorrow.c > 24 && tomorrow.c < 25);
+  assert.ok(result.picks.every(p => p.water.code === 'RCR57' || !p.measured));
+});
+test('Palo beats Vinton, the newest reading counts, and a bad sensor is ignored', () => {
+  const c = readings => today(build({ rivers: rivers({ readings }) }), 'RCR57', 'catfish').c;
+  const vinton = [{ c: 23, time: NOW - H }];
+  assert.equal(c({ '05464315': vinton, '05464420': [{ c: 22, time: NOW - 5 * H }, { c: 24, time: NOW - H }] }), 24);
+  assert.equal(c({ '05464315': vinton, '05464420': [{ c: 24, time: NOW - 7 * H }] }), 23);
+  assert.equal(c({ '05464315': [{ c: 33, time: NOW - H }] }), 25);
+});
+test('a sensor beats a DNR temperature, which is used when no sensor is', () => {
+  const report = dnr('RCR57', { waterTempF: 68, date: '2026-07-15' });
+  assert.equal(today(build({ dnr: report }), 'RCR57', 'catfish').c, 24);
+  const p = today(build({ dnr: report, rivers: null }), 'RCR57', 'catfish');
+  assert.equal(p.c, 20);
+  assert.equal(p.measured, false);
+});
+test('a DNR temperature up to 6 days old starts a lake estimate', () => {
+  const c = date => today(build({ dnr: dnr('KEP52', { waterTempF: 50, date }) }), 'KEP52', 'crappie').c;
+  assert.equal(c('2026-07-15'), 10);
+  const sixDays = 25 - 15 * (6 / 7) ** 6;
+  assert.ok(Math.abs(c('2026-07-09') - sixDays) < 1e-9);
+  for (const date of ['2026-07-08', '2026-07-07', '2026-07-16', null]) assert.equal(c(date), 25, date);
+});
+test('a forecast day that starts at 11 pm near a clock change still counts as the next day', () => {
+  const w = weather();
+  for (const d of [...w.days, ...w.air]) d.start -= H;
+  const result = build({ weather: w, dnr: dnr('KEP52', { waterTempF: 50, date: '2026-07-15' }) });
+  const first = code => at(result, code).find(p => p.window.id === 'dusk');
+  assert.equal(first('KEP52').c, 10);
+  assert.equal(first('RCR57').measured, true);
+});
+test('daytime scores use the average cloud across the window', () => {
+  const cloudy = weather({ c: 22, hour: n => ({ cloud: n % 2 ? 80 : 40 }) });
+  assert.equal(today(build({ weather: cloudy }), 'MAC52', 'walleye', 'afternoon').score, 64);
+});
+
+test('a water with every window blocked is not recommended and has no picks', () => {
+  const result = build({ weather: weather({ hour: () => ({ code: 95 }) }) });
+  assert.deepEqual(result.picks, []);
+  assert.equal(refused(result, 'KEP52'), 'Lightning risk');
+});
+test('the reason is the most frequent one', () => {
+  const hour = n => n < 48 ? { code: 95 } : { cloud: null };
+  assert.equal(refused(build({ weather: weather({ hour }) }), 'KEP52'), 'Forecast is missing');
+});
+test('a blocked dusk is skipped and the next best window leads', () => {
+  const lead = hour => groupPicks(at(build({ weather: weather({ hour }) }), 'KEP52', 'crappie'))[0].best;
+  assert.equal(lead(() => ({})).window.id, 'dusk');
+  assert.equal(lead(n => n % 24 === 19 ? { code: 95 } : {}).window.id, 'dawn');
+});
+test('a window with any unchecked hour is skipped; missing gusts and feels-like are not', () => {
+  for (const missing of [{ code: null }, { code: undefined }, { cloud: null }]) {
+    const result = build({ weather: weather({ hour: n => n === 21 ? missing : {} }) });
+    assert.equal(today(result, 'KEP52', 'crappie', 'dusk'), undefined);
+    assert.equal(today(result, 'KEP52', 'crappie', 'night'), undefined);
+    assert.ok(today(result, 'KEP52', 'crappie', 'afternoon'));
+  }
+  const gap = weather();
+  gap.hours = gap.hours.filter(h => h.time !== TODAY + 20 * H);
+  assert.equal(today(build({ weather: gap }), 'KEP52', 'crappie', 'dusk'), undefined);
+  const noWind = build({ weather: weather({ hour: () => ({ gustMph: null, feelsC: null }) }) });
+  assert.deepEqual(today(noWind, 'KEP52', 'crappie').warnings, []);
+});
+test('a known danger outranks a missing forecast as the reason', () => {
+  const blind = weather({ hour: () => ({ code: null }) });
+  assert.equal(refused(build({ weather: blind }), 'KEP52'), 'Forecast is missing');
+  blind.days.length = 3;
+  const flood = { flow: { '05464500': steady(20000) } };
+  assert.equal(refused(build({ weather: blind, rivers: flood }), 'RCR57'), 'River is very high');
+  assert.match(refused(build({ weather: blind, dnr: dnr('KEP52', { ice: 'Not Recommended' }) }), 'KEP52'), /ice/);
+});
+test('an unknown water temperature gives no picks', () => {
+  const w = weather({ c: null });
+  const result = build({ weather: w });
+  assert.deepEqual(result.picks, []);
+  assert.match(refused(result, 'KEP52'), /^Water temperature is unknown/);
+});
+
+test('a flood blocks the next 48 hours and warns after that', () => {
+  const cedar = at(build({ rivers: rivers({ flow: { '05464500': steady(20000) } }) }), 'RCR57');
+  assert.ok(cedar.length);
+  for (const p of cedar) {
+    assert.ok(p.window.start > NOW + 48 * H);
+    assert.ok(p.warnings.includes('Very high now, check again before you go.'));
+  }
+});
+test('a flow reading 6 hours old is unknown, and one just under is current', () => {
+  const warnings = age => today(build({ rivers: rivers({ flow: { '05464500': steady(5000, NOW - age) } }) }), 'RCR57', 'catfish').warnings;
+  assert.ok(warnings(6 * H).includes(RIVER));
+  assert.deepEqual(warnings(6 * H - 1), []);
+});
+test('rising water changes and explains river scores only', () => {
+  const rising = [{ time: NOW - D, cfs: 4000 }, { time: NOW, cfs: 6000 }];
+  const result = build({ rivers: rivers({ flow: { '05464500': rising } }) });
+  const p = today(result, 'RCR57', 'catfish');
+  assert.ok(p.score < today(build(), 'RCR57', 'catfish').score);
+  assert.ok(p.warnings.includes('Rising fast.'));
+  assert.ok(p.reasons.some(r => !r.good && r.text === 'River is rising fast'));
+  assert.equal(today(result, 'KEP52', 'catfish').score, today(build(), 'KEP52', 'catfish').score);
+});
+
+test('cold lakes without a current ice report get no picks, and rivers warn first', () => {
+  const hour = () => ({ gustMph: 35 });
+  const result = build({ weather: weather({ c: 1, hour }), rivers: null });
+  assert.deepEqual([...new Set(result.picks.map(p => p.water.code))], ['RCR57', 'RIR52']);
+  assert.match(refused(result, 'MAC52'), /^Ice is possible/);
+  assert.deepEqual(today(result, 'RCR57', 'walleye').warnings, ['Ice is possible. Stay off it.', RIVER, 'Gusts up to 35 mph']);
+});
+test('a lake that thawed under a week ago gets no picks', () => {
+  const w = weather({ c: 1 });
+  for (const a of w.air) if (a.start > TODAY - 3 * D) a.c = 40;
+  const result = build({ weather: w });
+  assert.deepEqual(at(result, 'KEP52'), []);
+  assert.match(refused(result, 'KEP52'), /stayed warm/);
+});
+test('the DNR ice status and its date reach the ice rule', () => {
+  const lake = (ice, date) => build({ weather: weather({ c: 1 }), dnr: dnr('MAC52', { ice, date }) });
+  const ice = today(lake('Fishable', '2026-07-02'), 'MAC52', 'crappie');
+  assert.equal(ice.mode, 'ice');
+  assert.equal(ice.warnings[0], "The app can't tell if ice is safe. Check thickness yourself.");
+  assert.equal(today(lake('None', '2026-07-02'), 'MAC52', 'crappie').warnings[0], 'Ice may be forming. Stay off it.');
+  for (const [status, date] of [['Fishable', '2026-07-01'], ['None', '2026-07-01'], ['None', null], ['None', '2026-07-16'],
+    ['Not Recommended', '2026-07-15']]) assert.deepEqual(at(lake(status, date), 'MAC52'), [], `${status} ${date}`);
+});
+
+const crappie = (...reports) => today(build({ dnr: dnr('MAC52', { fish: reports }) }), 'MAC52', 'crappie');
+test('the newer crappie report wins, and same-day ones are averaged', () => {
+  assert.equal(crappie().score, 100);
+  assert.equal(crappie(fish('BLC', 'Excellent', '2026-07-14'), fish('WHC', 'Slow', '2026-07-15')).score, 63);
+  assert.equal(crappie(fish('WHC', 'Slow', '2026-07-15'), fish('BLC', 'Excellent', '2026-07-14')).score, 63);
+  const same = crappie(fish('WHC', 'Fair', '2026-07-15'), fish('BLC', 'Slow', '2026-07-15'));
+  assert.equal(same.score, 70);
+  assert.deepEqual(same.reasons[0], { good: false, text: 'DNR report today: Slow for black, Fair for white' });
+});
+test('a newer crappie report without a usable rating does not hide an older one', () => {
+  assert.equal(crappie(fish('BLC', 'Status Unsure', '2026-07-15'), fish('WHC', 'Slow', '2026-07-15')).score, 63);
+});
+test('an undated, future, old or unknown rating has no effect', () => {
+  for (const f of [fish('BLC', 'Slow', null), fish('BLC', 'Slow', '2026-07-16'), fish('BLC', 'Slow', '2026-06-23'),
+    fish('BLC', 'Status Unsure', '2026-07-15'), fish('BLC', null, '2026-07-15')]) {
+    const p = crappie(f);
+    assert.equal(p.score, 100);
+    assert.equal(p.confidence, 'low');
+  }
+  assert.equal(crappie(fish('BLC', 'Slow', '2026-06-24')).confidence, 'medium');
+});
+test('report age is counted in Cedar Rapids calendar days', () => {
+  const text = (date, now) => today(build({ now, dnr: dnr('MAC52', { fish: [fish('BLC', 'Slow', date)] }) }), 'MAC52', 'crappie').reasons[0].text;
+  const lateEvening = TODAY + 20.9 * H; // already the 16th in UTC
+  assert.equal(text('2026-07-15', lateEvening), 'DNR report today: Slow');
+  assert.equal(text('2026-07-14', lateEvening), 'DNR report 1 day ago: Slow');
+  assert.equal(text('2026-07-12', NOW), 'DNR report 3 days ago: Slow');
+});
+test('confidence is high only for a measured temperature with a report, and drops after 3 days', () => {
+  const result = build({ dnr: dnr('RCR57', { fish: [fish('CCF', 'Good', '2026-07-15')] }) });
+  assert.equal(today(result, 'RCR57', 'catfish').confidence, 'high');
+  const on = days => at(result, 'RCR57', 'catfish').find(p => p.window.dayStart === TODAY + days * D).confidence;
+  assert.deepEqual([on(3), on(4)], ['medium', 'low']);
+});
+test('the DNR tip is the newest comment under 21 days old', () => {
+  const tip = (...reports) => crappie(...reports).dnrTip;
+  const old = fish('BLC', 'Fair', '2026-06-25', { comment: 'Old tip' });
+  assert.deepEqual(tip(old), { text: 'Old tip', date: '2026-06-25' });
+  assert.deepEqual(tip(old, fish('WHC', 'Status Unsure', '2026-07-10', { comment: 'New tip' })), { text: 'New tip', date: '2026-07-10' });
+  assert.deepEqual(tip(old, fish('WHC', 'Fair', '2026-07-10')), { text: 'Old tip', date: '2026-06-25' });
+  assert.equal(tip(fish('BLC', 'Fair', '2026-06-24', { comment: 'Too old' })), null);
+  assert.equal(tip(fish('BLC', 'Fair', null, { comment: 'No date' })), null);
+});
+test('fish the app does not score at that water are listed, never picked', () => {
+  const wiper = fish('SBH', 'Fair', '2026-07-14', { name: 'Wiper (Hybrid Striped Bass)' });
+  const reports = dnr('MAC52', { fish: [wiper, fish('BLC', 'Good', '2026-07-14'), fish('MUE', 'Good', null), fish('WHB', 'Status Unsure', '2026-07-14')] });
+  reports.waters.RIR52 = { fish: [fish('BLC', 'Slow', '2026-07-14', { name: 'Black Crappie' })] };
+  const { picks, alsoReported } = build({ dnr: reports });
+  assert.deepEqual(alsoReported.map(({ water, ...r }) => [water.code, r]), [
+    ['MAC52', { name: 'Wiper (Hybrid Striped Bass)', rating: 'Fair', date: '2026-07-14' }],
+    ['RIR52', { name: 'Black Crappie', rating: 'Slow', date: '2026-07-14' }]]);
+  assert.ok(picks.every(p => SPECIES[p.speciesId] && p.speciesId in p.water.fish));
+});
+
+test('reasons are the top three factors in plain words', () => {
+  const texts = (c, code, speciesId, windowId) =>
+    today(build({ weather: weather({ c }), rivers: null }), code, speciesId, windowId).reasons;
+  assert.deepEqual(texts(25, 'MAC52', 'crappie', 'dusk'), [
+    { good: true, text: "Water in crappie's best range" },
+    { good: true, text: 'Dusk is a feeding peak' },
+    { good: true, text: 'Strong numbers here' }]);
+  assert.deepEqual(texts(22, 'KEP52', 'bass', 'afternoon'), [
+    { good: true, text: "Water in largemouth bass's best range" },
+    { good: true, text: 'Decent numbers here' },
+    { good: true, text: 'Daytime is a good time' }]);
+  assert.deepEqual(texts(16, 'ROG06', 'bluegill', 'night').map(r => r.text),
+    ['Night is a slower time', 'Low or unknown numbers here', 'Water is cold for bluegill']);
+  assert.ok(texts(29, 'RCR57', 'walleye', 'night').some(r => !r.good && r.text === 'Water is warm for walleye'));
+  assert.ok(texts(20, 'ROG06', 'crappie', 'dusk').some(r => r.good && r.text === "Water in crappie's best range"));
+  assert.ok(texts(15, 'ROG06', 'crappie', 'dusk').some(r => r.good && r.text === 'Good water temperature for crappie'));
+});
+test('a Slow report is never shown as good, even when it raises a very low score', () => {
+  const report = rating => at(build({ weather: weather({ c: 1 }),
+    dnr: dnr('PLC57', { ice: 'None', date: '2026-07-15', fish: [fish('CCF', rating, '2026-07-15')] }) }), 'PLC57', 'catfish')
+    .find(p => p.window.id === 'dawn').reasons.find(r => r.text.startsWith('DNR'));
+  assert.equal(report('Slow').good, false);
+  assert.equal(report('Fair').good, true);
+});
+
+test('groups by water and species, best first, with up to two others within 5 points', () => {
+  const w = WATERS.find(x => x.code === 'MAC52');
+  const pick = (speciesId, score, start) => ({ water: w, speciesId, score, window: { start } });
+  const a = pick('crappie', 80, 5), b = pick('crappie', 75, 4), c = pick('crappie', 74, 3), d = pick('walleye', 90, 9),
+    e = pick('walleye', 89, 8), f = pick('walleye', 89, 7), g = pick('walleye', 88, 6);
+  assert.deepEqual(groupPicks([c, a, b, g, e, d, f]), [{ best: d, also: [f, e] }, { best: a, also: [b] }]);
+  assert.deepEqual(groupPicks([]), []);
+  const groups = groupPicks(build().picks);
+  assert.equal(new Set(groups.map(x => `${x.best.water.code}|${x.best.speciesId}`)).size, groups.length);
+});
+test('filters by species and by when you can go, in Cedar Rapids time', () => {
+  const { picks } = build();
+  const shown = filter => groupPicks(picks.filter(p => p.water.code === 'KEP52'), filter);
+  assert.deepEqual(shown({ species: 'bass' }).map(g => g.best.speciesId), ['bass']);
+  assert.equal(shown({ species: 'any', access: 'any', when: 'any' }).length, 4);
+  // One window at a time, so grouping can't hide any
+  const kept = when => at({ picks }, 'KEP52', 'bass').filter(p => groupPicks([p], { when }).length)
+    .map(p => [(p.window.dayStart - TODAY) / D, p.window.id]);
+  const all = ['dawn', 'morning', 'afternoon', 'dusk', 'night'];
+  const weekend = [3, 4].flatMap(day => all.map(id => [day, id]));
+  assert.equal(kept('any').length, 34);
+  assert.deepEqual(kept('weekends'), weekend);
+  assert.deepEqual(kept('evenings'), [0, 1, 2, 3, 4, 5, 6].flatMap(day =>
+    (day === 3 || day === 4 ? all : ['dusk', 'night']).map(id => [day, id])));
+});
+test('boat and shore filters', () => {
+  const codes = (result, access) => [...new Set(groupPicks(result.picks, { access }).map(g => g.best.water.code))].sort();
+  const closed = build({ dnr: dnr('PLC57', { ramp: 'Closed' }) });
+  assert.equal(today(closed, 'PLC57', 'bass').shoreOnly, true);
+  assert.deepEqual(codes(closed, 'boat'), ['COR52', 'KEP52', 'MAC52', 'PPF57', 'ROG06', 'SAL52']);
+  assert.deepEqual(codes(closed, 'shore'), WATERS.map(w => w.code).filter(c => c !== 'COR52').sort());
+  assert.equal(refused(build({ dnr: dnr('COR52', { ramp: 'Closed' }) }), 'COR52'), 'Boat ramp is closed');
+  const frozen = build({ rivers: null, weather: weather({ c: 1 }), dnr: dnr('COR52', { ice: 'Fishable', date: '2026-07-15' }) });
+  assert.ok(!codes(frozen, 'boat').includes('COR52'));
+  assert.ok(codes(frozen, 'shore').includes('COR52'));
+});

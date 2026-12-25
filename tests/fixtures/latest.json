@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type": "Feature", "properties": {"monitoring_location_id": "USGS-05464420", "parameter_code": "00010", "time": "2026-12-25T00:15:00+00:00", "value": "1.0", "unit_of_measure": "degC", "qualifier": null}},
+{"type": "Feature", "properties": {"monitoring_location_id": "USGS-05464420", "parameter_code": "00010", "time": "2026-12-14T18:00:00+00:00", "value": null, "unit_of_measure": "degC", "qualifier": ["SEASONAL"]}},
+{"type": "Feature", "properties": {"monitoring_location_id": "USGS-05464315", "parameter_code": "00010", "time": "2026-12-25T00:15:00+00:00", "value": "9.0", "unit_of_measure": "degC", "qualifier": null}}
+]}
