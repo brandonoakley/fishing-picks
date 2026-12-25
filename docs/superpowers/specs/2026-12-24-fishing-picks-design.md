@@ -196,7 +196,7 @@ These warn or block; they don't change the score. A blocked window is skipped an
 | River level known, but not its 24-hour change | Warning for the next 48 hours: "River trend unknown" |
 | DNR says ramp is closed or not recommended | Treated as shore-only |
 
-**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off. Every ice decision uses the colder of the plain estimate and the one started from a sensor or DNR reading, so a warm reading can't switch off a warning. A day with no air temperature and no reading doesn't count toward the 7 days below.
+**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off. Every ice decision uses the coldest of the plain estimate, the temperature shown, and an estimate started from each colder sensor reading (under 6 hours old) or DNR reading (from the last 7 days). A cold reading counts here even when it's too far from the estimate to show, unless that estimate is above 12°C, where ice isn't plausible. So a warm reading can't switch off a warning, and a cold one can switch it on. A day with no air temperature and no reading doesn't count toward the 7 days below.
 
 | Situation | Lakes | Rivers |
 |---|---|---|

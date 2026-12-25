@@ -17,26 +17,33 @@ function ageOf(date, now) {
   return age >= 0 ? age : null;
 }
 
-function dnrAnchor(entry, estimate, air, now) {
+// Above this estimate ice isn't plausible, and one mistyped reading shouldn't close a lake in July.
+const NO_ICE_C = 12;
+
+function dnrReading(entry, air, now) {
   const age = ageOf(entry?.date, now);
   if (!Number.isFinite(entry?.waterTempF) || age === null || age >= 7) return null;
-  const start = air.find(a => dayDate(a.start) === entry.date)?.start;
-  const c = (entry.waterTempF - 32) * 5 / 9;
-  return Math.abs(c - estimate.get(start)) <= MAX_GAP_C ? { start, c } : null;
+  return { start: air.find(a => dayDate(a.start) === entry.date)?.start, c: (entry.waterTempF - 32) * 5 / 9 };
 }
 
 function waterTemps(water, entry, air, today, rivers, now) {
-  const estimate = tempSeries(air, water.tau, null);
-  const newest = (water.tempSites ?? []).flatMap(site => {
-    const reading = rivers?.readings?.[site]?.at(-1);
-    return reading ? [{ ...reading, site }] : [];
-  });
-  const sensor = chooseSensor(newest, estimate.get(today), now);
-  const anchor = sensor ? { start: today, c: sensor.c } : dnrAnchor(entry, estimate, air, now);
-  const series = tempSeries(air, water.tau, anchor);
-  // Ice decisions take the colder value, and skip days with neither an air temperature nor a reading.
+  const seriesFrom = anchor => tempSeries(air, water.tau, anchor);
+  const estimate = seriesFrom(null);
+  const sites = (water.tempSites ?? []).map(site => (rivers?.readings?.[site] ?? []).map(r => ({ ...r, site })));
+  const sensor = chooseSensor(sites.flatMap(readings => readings.slice(-1)), estimate.get(today), now);
+  const dnr = dnrReading(entry, air, now);
+  const dnrFits = dnr && Math.abs(dnr.c - estimate.get(dnr.start)) <= MAX_GAP_C;
+  const anchor = sensor ? { start: today, c: sensor.c } : dnrFits ? dnr : null;
+  const series = seriesFrom(anchor);
+
+  // Ice decisions take the coldest value, counting even readings too far off to show, or with no estimate to
+  // compare with. A warm reading can't win, because the plain estimate is always in the comparison.
+  const fresh = sites.flat().filter(r => Number.isFinite(r.c) && now - r.time < 6 * HOUR).map(r => ({ start: today, c: r.c }));
+  const plausible = [...fresh, ...(dnr ? [dnr] : [])].filter(r => !(estimate.get(r.start) > NO_ICE_C));
+  const candidates = [estimate, series, ...plausible.map(seriesFrom)];
+  // Days with neither an air temperature nor a reading are left out.
   const iceTemps = new Map(air.filter(a => Number.isFinite(a.c) || a.start === anchor?.start)
-    .map(({ start }) => [start, Math.min(series.get(start), estimate.get(start))]));
+    .map(({ start }) => [start, Math.min(...candidates.map(s => s.get(start)))]));
   return { series, iceTemps, sensor };
 }
 
