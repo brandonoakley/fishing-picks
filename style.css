@@ -36,6 +36,8 @@ select, input, textarea, button {
 }
 select, input, textarea { display: block; width: 100%; margin-top: .25rem; font-weight: 400; }
 select { padding: .5rem; }
+/* iPhone Safari's own date box is wider than the page. */
+input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; }
 button { margin: 0 .5rem .5rem 0; font-weight: 700; border-color: var(--text); }
 summary { min-height: 2.75rem; padding: .6rem 0; font-weight: 700; cursor: pointer; }
 .fields { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0 .75rem; margin-top: .75rem; }
