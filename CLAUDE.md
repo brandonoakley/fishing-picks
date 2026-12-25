@@ -55,7 +55,7 @@ When a rule or number changes, update the code, its tests, the spec, and the exp
 - **Cards and graphs score differently.** Graphs multiply the pick score by wind, feels-like and rain or snow factors (`weatherFactors`). Cards don't, so a card can say 44 while the graph shows 36 for the same hours. This has already confused the owner.
 - **Go needs more than 65 points.** It also needs a Good or Excellent DNR report for that fish at that water, 14 days old or less. Without one, a card says Maybe and a green graph hour says "Good".
 - **Graphs follow the fish and access filters but ignore "When".** Otherwise "Weekends" would blank them most of the week.
-- **Null is not 0 in the graphs.** Null means no forecast or no match, and draws a gap. A blocked hour (lightning, high river, ice) scores 0 with a reason.
+- **Null is not 0 in the graphs.** Null means no forecast or no match, and draws a gap. A blocked hour (lightning, high river, ice) scores 0 with a reason. An hour missing gusts or feels-like keeps its score but is `unsure`: shown with a "?", and never named the best hour.
 - **Hourly gusts, rain and storms are stamped at the end of the hour they cover**, so the hour starting at 4 PM uses the 5 PM entry.
 - **All waters share one Cedar Rapids forecast point**, so local wind and storms don't show up.
 - **Light drives the daily shape**, so dawn and dusk usually win and midday is usually low. In cold water most scores are Stay home. Neither is a bug.
