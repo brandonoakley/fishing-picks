@@ -529,14 +529,14 @@ test('reasons are the top three factors in plain words', () => {
   assert.ok(texts(20, 'ROG06', 'crappie', 'dusk').some(r => r.good && r.text === "Water in crappie's best range"));
   assert.ok(texts(15, 'ROG06', 'crappie', 'dusk').some(r => r.good && r.text === 'Good water temperature for crappie'));
 });
-test('a group leads with the soonest window within 5 points of its best, and lists up to two others', () => {
+test('a group leads with its best window, and lists the two soonest others within 5 points', () => {
   const w = WATERS.find(x => x.code === 'MAC52');
   const pick = (speciesId, score, start, label = 'Maybe') => ({ water: w, speciesId, score, label, window: { start } });
   const a = pick('crappie', 80, 5), b = pick('crappie', 75, 4), c = pick('crappie', 74, 3), d = pick('walleye', 90, 9),
     e = pick('walleye', 89, 8), f = pick('walleye', 89, 7), g = pick('walleye', 88, 6);
-  assert.deepEqual(groupPicks([c, a, b, g, e, d, f]), [{ lead: g, also: [f, e] }, { lead: b, also: [a] }]);
+  assert.deepEqual(groupPicks([c, a, b, g, e, d, f]), [{ lead: d, also: [g, f] }, { lead: a, also: [b] }]);
   assert.deepEqual(groupPicks([]), []);
-  // the lead has the same label as the best, and Stay home is never "also good"
+  // Stay home is never "also good"
   const go = pick('bass', 66, 9, 'Go'), near = pick('bass', 64, 2), far = pick('bass', 60, 1);
   assert.deepEqual(groupPicks([far, near, go]), [{ lead: go, also: [near] }]);
   const fair = pick('bass', 46, 5), later = pick('bass', 45, 6), poor = [1, 2].map(n => pick('bass', 44, n, 'Stay home'));
@@ -544,13 +544,12 @@ test('a group leads with the soonest window within 5 points of its best, and lis
   const groups = groupPicks(build().picks);
   assert.equal(new Set(groups.map(x => `${x.lead.water.code}|${x.lead.speciesId}`)).size, groups.length);
 });
-test('Go cards come first, then the score shown, then the sooner', () => {
+test('Go cards come first, then the score, then the sooner', () => {
   const pick = (code, score, start, label = 'Maybe') =>
     ({ water: WATERS.find(w => w.code === code), speciesId: 'bass', score, label, window: { start } });
   const go = pick('MAC52', 70, 9, 'Go'), soon = pick('KEP52', 88, 1), late = pick('PPF57', 88, 2);
-  // this one's best scores 90, but its card shows the 86
-  const shown = pick('ROG06', 86, 3), best = pick('ROG06', 90, 4);
-  assert.deepEqual(groupPicks([best, shown, late, soon, go]).map(g => g.lead), [go, soon, late, shown]);
+  const best = pick('ROG06', 90, 4), sooner = pick('ROG06', 86, 3);
+  assert.deepEqual(groupPicks([sooner, best, late, soon, go]).map(g => g.lead), [go, best, soon, late]);
 });
 test('filters by species and by when you can go, in Cedar Rapids time', () => {
   const { picks } = build();

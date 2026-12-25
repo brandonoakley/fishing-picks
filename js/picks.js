@@ -190,10 +190,6 @@ export function groupPicks(picks, { species = 'any', access = 'any', when = 'any
     const key = `${pick.water.code}|${pick.speciesId}`;
     groups.set(key, [...(groups.get(key) ?? []), pick]);
   }
-  return [...groups.values()].map(group => {
-    const [best] = group;
-    const close = group.filter(p => best.score - p.score <= 5).sort(sooner);
-    const lead = close.find(p => p.label === best.label);
-    return { lead, also: close.filter(p => p !== lead && worthIt(p)).slice(0, 2) };
-  }).sort((a, b) => goFirst(a.lead, b.lead));
+  return [...groups.values()].map(([lead, ...rest]) => (
+    { lead, also: rest.filter(p => lead.score - p.score <= 5 && worthIt(p)).sort(sooner).slice(0, 2) }));
 }

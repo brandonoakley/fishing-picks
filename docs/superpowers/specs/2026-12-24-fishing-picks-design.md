@@ -81,7 +81,7 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
 ```
 
 - **Best picks first:** Go first, then by score, then the earlier one. At most five, one per water and species; "More picks" shows the rest.
-- **The time on each card:** the soonest window with the same label as that group's best and within 5 points of it, since several days often score alike. "Also good" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by the window they show. Windows with less than an hour left are left out.
+- **The time on each card:** that group's best-scoring window, or the soonest if several tie (the owner's choice, December 24, 2026). "Also good" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by that best window. Windows with less than an hour left are left out.
 - **No Go, but something is Maybe:** "No Go picks this week," then "Here are the best Maybes." If only the filters hide the Go picks: "No Go picks with these filters," with a button to clear them.
 - **Nothing scores 45 or more:** the page leads with "Nothing's worth the drive this week," then shows the best of a poor set, labeled as such.
 - **Labels:** see "What Go means." The score is a ranking, not a percent chance, and the page says so. A Maybe scoring 65 or more says why it isn't Go:
