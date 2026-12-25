@@ -3,19 +3,27 @@ import { ICE_RISK_C } from './data.js';
 const refuse = note => ({ allow: false, mode: 'open', note });
 const open = note => ({ allow: true, mode: 'open', note });
 
-export function iceRule({ kind, status, ageDays, c, thawed }) {
+// null < 14 is true, so an undated report must be caught first
+const isCurrent = age => Number.isFinite(age) && age >= 0 && age < 14;
+
+export const isBoatOnly = water => water.boat && !water.shore;
+
+// ageDays is the status's age today, ageOnDay its age on the day of the window.
+export function iceRule({ kind, status, ageDays, ageOnDay, c, thawed }) {
   const text = (status ?? '').trim().toLowerCase();
   if (!['', 'none', 'fishable'].includes(text)) return refuse('The DNR ice status does not allow picks.');
-  // null < 14 is true, so an undated report must be caught first
-  const current = Number.isFinite(ageDays) && ageDays >= 0 && ageDays < 14 ? text : '';
-  const river = kind === 'river';
-  if (current === 'fishable' && river) return refuse('The DNR reports ice. No river picks.');
+  const river = kind === 'river', fishable = text === 'fishable', warm = c > ICE_RISK_C;
+  // A status that allows picks must last until the day. "Fishable" forbids river picks, so there only its age today counts.
+  const lasts = isCurrent(ageDays) && ((fishable && river) || isCurrent(ageOnDay));
+  const current = lasts && !(fishable && warm && thawed === true) ? text : '';
+  if (current === 'fishable' && river && !warm) return refuse('The DNR reports ice. No river picks.');
   if (!Number.isFinite(c)) return { ...refuse('Water temperature is unknown.'), unknown: true };
   if (current === 'fishable') {
+    if (warm) return refuse('The DNR reported ice, but the water may have warmed since.');
     return { allow: true, mode: 'ice', note: "The app can't tell if ice is safe. Check thickness yourself." };
   }
-  if (current === 'none') return open(c <= ICE_RISK_C ? 'Ice may be forming. Stay off it.' : null);
-  if (c <= ICE_RISK_C) {
+  if (current === 'none') return open(warm ? null : 'Ice may be forming. Stay off it.');
+  if (!warm) {
     return river ? open('Ice is possible. Stay off it.')
       : refuse('Ice is possible and there is no current DNR ice report.');
   }
@@ -29,7 +37,7 @@ const NO_WIND = 'Wind forecast is missing';
 
 export function windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp }) {
   const warnings = [];
-  const boatOnly = water.boat && !water.shore;
+  const boatOnly = isBoatOnly(water);
   let river = null;
 
   if (water.flowSite) {

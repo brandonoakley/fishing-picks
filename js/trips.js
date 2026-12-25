@@ -183,8 +183,10 @@ export function createTrips(storage) {
     trips: () => run(state => [...state.trips].reverse().sort((a, b) => b.date.localeCompare(a.date))),
 
     tally: () => run(state => {
-      const go = state.trips.filter(t => t.pick?.label === 'Go');
-      return { goCaught: go.filter(t => t.caught).length, goTotal: go.length, baseline: state.baseline };
+      const [go, maybe] = ['Go', 'Maybe'].map(label => state.trips.filter(t => t.pick?.label === label));
+      const caught = trips => trips.filter(t => t.caught).length;
+      return { goCaught: caught(go), goTotal: go.length, maybeCaught: caught(maybe), maybeTotal: maybe.length,
+        baseline: state.baseline };
     }),
 
     setBaseline(n) {

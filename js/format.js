@@ -1,3 +1,5 @@
+import { worthIt } from './score.js';
+
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const STALE = 15 * MIN;
 const timeZone = 'America/Chicago';
@@ -48,14 +50,14 @@ export function dnrText(collected, now) {
   return `DNR reports: collected ${centralDate(time) === centralDate(now) ? 'today' : agoText(time, now)}.`;
 }
 
-export const worthIt = pick => pick.label !== 'Stay home';
-
-// picks are all of them; groups are what the filters leave, best first.
+// picks are all of them; groups are what the filters leave, Go first.
 export function headline({ weather, loading, picks, groups, unchecked }) {
   if (!weather) return loading ? 'loading' : 'noWeather';
   if (!picks.length) return 'noPicks';
   if (!groups.length) return 'noMatch';
-  if (worthIt(groups[0].best)) return 'good';
+  const top = groups[0].lead, isGo = pick => pick.label === 'Go';
+  if (isGo(top)) return 'good';
+  if (worthIt(top)) return picks.some(isGo) ? 'filteredMaybes' : 'maybes';
   if (picks.some(worthIt)) return 'filteredLow';
   return unchecked ? 'nothingChecked' : 'nothing';
 }
@@ -73,6 +75,16 @@ export function notices({ weather, weatherAt, dnr, errors, loading, unchecked, n
     errors.dnr && errors.dnr.message + (dnr ? '' : " Ramp closures and DNR ice reports aren't included."),
     unchecked > 0 && 'Forecast is missing for some times.',
   ].filter(Boolean);
+}
+
+export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline }) {
+  const picks = [['Go', goCaught, goTotal], ['Maybe', maybeCaught, maybeTotal]].filter(([, , total]) => total)
+    .map(([label, caught, total], i) => `${label} picks: ${i ? '' : 'caught fish on '}${caught} of ${total}.`);
+  return [
+    ...(picks.length ? picks : ['No picks logged yet.']),
+    baseline != null && `Before the app: about ${baseline} of 10.`,
+    picks.length > 0 && 'This counts picks you logged, so one outing can count more than once.',
+  ].filter(Boolean).join(' ');
 }
 
 // Picks waiting for a result, plus those logged since the page opened (by id), so they can be undone.

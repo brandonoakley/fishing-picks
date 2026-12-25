@@ -1,6 +1,7 @@
 import { SPECIES } from './data.js';
 
 const HOUR = 3600e3;
+const GO = 65, MAYBE = 45;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 export const RATINGS = { Excellent: 95, Good: 80, Fair: 55, Slow: 25 };
@@ -25,7 +26,7 @@ export function windowsFor(days, now) {
       ['dusk', 'dusk', duskStart, duskEnd],
       ['night', 'night', duskEnd, days[i + 1].start],
     ].map(([id, light, start, end]) => ({ id, light, start, end, dayStart }));
-  }).filter(w => w.end > now);
+  }).filter(w => w.end - now >= HOUR);
 }
 
 export function riverFactor(speciesId, changePct, hoursAhead) {
@@ -58,8 +59,7 @@ export function scorePick({ speciesId, c, light, cloudPct, abundance, river, rep
   const w = Number.isFinite(rating) ? reportWeight(report.ageDays) : 0;
   if (w > 0) {
     blended = science * (1 - w) + rating * lightValue * w;
-    factors.push({ id: 'report', value: rating / 100, good: blended > science,
-      effect: Math.abs(blended - science) / 100 });
+    if (rating >= RATINGS.Good) blended = Math.max(science, blended);
   }
 
   return {
@@ -68,9 +68,14 @@ export function scorePick({ speciesId, c, light, cloudPct, abundance, river, rep
   };
 }
 
-export function labelFor(score) {
-  return score >= 65 ? 'Go' : score >= 45 ? 'Maybe' : 'Stay home';
+// Weather alone can't tell one summer day from the next, so Go also needs a good report.
+export function labelFor(score, report) {
+  if (score < MAYBE) return 'Stay home';
+  return score >= GO && report?.rating >= RATINGS.Good && report.ageDays <= 14 ? 'Go' : 'Maybe';
 }
+
+export const onlyLacksReport = ({ label, score }) => label === 'Maybe' && score >= GO;
+export const worthIt = pick => pick.label !== 'Stay home';
 
 export function confidence({ measured, hasReport, daysAhead }) {
   const drops = !measured + !hasReport + (daysAhead > 3);

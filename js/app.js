@@ -1,11 +1,12 @@
 import { SPECIES, WATERS } from './data.js';
 import { loadAll } from './sources.js';
 import { buildPicks, groupPicks } from './picks.js';
+import { onlyLacksReport } from './score.js';
 import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
   STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
-  worthIt, headline, isUpdating, notices, reviewRows, mergeLoad,
+  headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
 } from './format.js';
 
 const MIN = 60e3;
@@ -63,29 +64,32 @@ async function load() {
   draw();
 }
 
-const shownIn = ({ best, also }) => [best, ...also.filter(worthIt)];
+const shownIn = ({ lead, also }) => [lead, ...also];
 
-function alsoGood(pick, best, now) {
-  const extra = pick.warnings.filter(w => !best.warnings.includes(w)).map(w => el('strong', {}, ` Warning: ${w}`));
+function alsoGood(pick, lead, now) {
+  const extra = pick.warnings.filter(w => !lead.warnings.includes(w)).map(w => el('strong', {}, ` Warning: ${w}`));
   return el('li', {}, `${windowText(pick.window, now)} (${pick.score})`, extra);
 }
 
-function card(group, now) {
-  const [best, ...also] = shownIn(group);
-  const { water, speciesId, label, score, window, c, measured, mode, shoreOnly, warnings, reasons, dnrTip, lure } = best;
+function card({ lead, also }, now) {
+  const { water, speciesId, label, score, window, c, measured, mode, shoreOnly, boatOnly, warnings, reasons,
+    dnrReport, dnrTip, lure } = lead;
   return el('article', { className: { Go: 'go', Maybe: 'maybe', 'Stay home': 'home' }[label] },
     el('p', { className: 'top' }, el('span', { className: 'label' }, label), el('span', {}, `Score ${score}`)),
     el('h3', {}, `${water.name}: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
     el('p', { className: 'time' }, windowText(window, now)),
-    shoreOnly ? el('p', {}, el('strong', {}, 'Shore only')) : null,
+    onlyLacksReport(lead) ? el('p', {}, "Conditions look good, but there's no recent Good report from the DNR.") : null,
+    shoreOnly || boatOnly ? el('p', {}, el('strong', {}, boatOnly ? 'Boat only' : 'Shore only')) : null,
     el('p', {}, `Water ${tempText(c, measured)}`),
     warnings.map(warning),
+    el('p', {}, dnrReport),
     el('ul', { className: 'reasons' }, reasons.map(({ good, text }) => el('li', {},
       el('span', { className: 'mark', ariaHidden: 'true' }, good ? '+' : '-'),
       el('span', { className: 'sr-only' }, good ? 'Good: ' : 'Bad: '), text))),
-    also.length ? [el('p', { className: 'also' }, 'Also good:'), el('ul', {}, also.map(p => alsoGood(p, best, now)))] : null,
-    el('p', {}, dnrTip ? `DNR tip (${dateText(dnrTip.date)}): ${dnrTip.text}` : `Try: ${lure}`),
-    el('p', {}, `Confidence: ${best.confidence}`));
+    also.length ? [el('p', { className: 'also' }, 'Also good:'), el('ul', {}, also.map(p => alsoGood(p, lead, now)))] : null,
+    dnrTip ? el('p', {}, `DNR tip (${dateText(dnrTip.date)}): ${dnrTip.text}`) : null,
+    el('p', {}, `Try: ${lure}`),
+    el('p', {}, `Confidence: ${lead.confidence}`));
 }
 
 function drawHeadline(state, groups, unchecked, loading, now) {
@@ -96,6 +100,8 @@ function drawHeadline(state, groups, unchecked, loading, now) {
     noPicks: ['No picks right now', 'The reasons are under "Not recommended."'],
     noMatch: ['No picks match these filters', null],
     good: ['Best picks', `Showing ${count} of ${groups.length}, best first.`],
+    maybes: ['No Go picks this week', 'Here are the best Maybes.'],
+    filteredMaybes: ['No Go picks with these filters', 'Here are the best Maybes.'],
     filteredLow: ['Nothing scores well with these filters', "Here's the best of what's left."],
     nothing: ["Nothing's worth the drive this week", "Here's the best of what's left."],
     nothingChecked: ['Nothing good in the times we could check', "Here's the best of what's left."],
@@ -105,7 +111,7 @@ function drawHeadline(state, groups, unchecked, loading, now) {
     text && el('p', {}, text),
     notices({ ...data, loading, unchecked, now }).map(problem),
     Object.keys(data.errors).length ? button('retry', loading ? 'Retrying…' : 'Retry', retry) : null,
-    ['noMatch', 'filteredLow'].includes(state) ? button('clear', 'Clear filters', clearFilters) : null);
+    ['noMatch', 'filteredMaybes', 'filteredLow'].includes(state) ? button('clear', 'Clear filters', clearFilters) : null);
 }
 
 function drawReview(now) {
@@ -141,13 +147,12 @@ function drawReview(now) {
 }
 
 function drawTrips(now) {
-  const { goCaught, goTotal, baseline } = trips.tally();
+  const tally = trips.tally();
   const all = trips.trips();
-  $('baseline').hidden = baseline !== undefined;
+  $('baseline').hidden = tally.baseline !== undefined;
   fill($('tally'),
     notSaved(),
-    el('p', {}, (goTotal ? `Go picks: caught fish on ${goCaught} of ${goTotal}.` : 'No Go picks logged yet.')
-      + (baseline == null ? '' : ` Before the app: about ${baseline} of 10.`)));
+    el('p', {}, tallyText(tally)));
   $('trip-details').hidden = !all.length;
   fill($('trip-title'), `All trips (${all.length})`);
   fill($('trip-list'), all.map(trip => {

@@ -1,7 +1,7 @@
 import { SPECIES, WATERS, lureFor } from './data.js';
-import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, confidence } from './score.js';
+import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, worthIt, confidence } from './score.js';
 import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed } from './water.js';
-import { iceRule, windowChecks } from './checks.js';
+import { iceRule, isBoatOnly, windowChecks } from './checks.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const NO_FORECAST = 'Forecast is missing';
@@ -51,25 +51,28 @@ function waterTemps(water, entry, air, today, rivers, now) {
 const usable = f => Object.hasOwn(RATINGS, f.rating) && f.age !== null && f.age <= 21;
 const newestFirst = (a, b) => a.age - b.age;
 
+const daysAgo = age => age === 0 ? 'today' : age === 1 ? '1 day ago' : `${age} days ago`;
+
 function reportFor(speciesId, fish) {
   const entries = SPECIES[speciesId].dnrCodes.flatMap(code => fish.filter(f => f.code === code));
   const rated = entries.filter(usable).sort(newestFirst);
   const used = rated.filter(f => f.age === rated[0].age);
   const tip = entries.filter(f => f.comment && f.age !== null && f.age < 21).sort(newestFirst)[0];
   const colors = { BLC: 'black', WHC: 'white' };
+  const text = used.length === 1 ? used[0].rating : used.map(f => `${f.rating} for ${colors[f.code]}`).join(', ');
   return {
     report: used.length ? {
       rating: used.reduce((sum, f) => sum + RATINGS[f.rating], 0) / used.length,
       ageDays: used[0].age,
-      text: used.length === 1 ? used[0].rating : used.map(f => `${f.rating} for ${colors[f.code]}`).join(', '),
     } : null,
+    dnrReport: used.length ? `DNR report ${daysAgo(used[0].age)}: ${text}` : 'No recent DNR report for this fish.',
     dnrTip: tip ? { text: tip.comment, date: tip.date } : null,
   };
 }
 
 const LIGHT = { dawn: 'Dawn', day: 'Daytime', dusk: 'Dusk', night: 'Night' };
 
-function reasonFor({ id, value, good }, { speciesId, c, light, report }) {
+function reasonFor({ id, value, good }, { speciesId, c, light }) {
   const { name, temp } = SPECIES[speciesId];
   const fish = name.toLowerCase();
   switch (id) {
@@ -86,11 +89,6 @@ function reasonFor({ id, value, good }, { speciesId, c, light, report }) {
     case 'river':
       return { good, text: value > 1 ? 'Rising water gets catfish feeding'
         : value === .9 ? 'Falling water slows catfish' : 'River is rising fast' };
-    case 'report': {
-      const { ageDays, rating, text } = report;
-      const when = ageDays === 0 ? 'today' : ageDays === 1 ? '1 day ago' : `${ageDays} days ago`;
-      return { good: good && rating > RATINGS.Slow, text: `DNR report ${when}: ${text}` };
-    }
   }
 }
 
@@ -135,8 +133,9 @@ export function buildPicks({ weather, rivers, dnr, now }) {
 
     for (const { window, hours, checked, hoursAhead } of windows) {
       const c = series.get(window.dayStart);
-      const ice = iceRule({ ...iceFacts, c: iceTemps.get(window.dayStart) });
-      const checks = windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp: entry?.ramp });
+      const ice = iceRule({ ...iceFacts, ageOnDay: ageOf(entry?.date, window.start), c: iceTemps.get(window.dayStart) });
+      const onIce = ice.mode === 'ice';
+      const checks = windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp: onIce ? null : entry?.ramp });
       // Known dangers come first, so a missing forecast can't hide one.
       const refusal = (ice.allow || ice.unknown ? null : ice.note) ?? checks.blocked
         ?? (checked && !ice.unknown ? null : NO_FORECAST);
@@ -149,18 +148,18 @@ export function buildPicks({ weather, rivers, dnr, now }) {
       const measured = sensor !== null && window.dayStart === today;
       const cloudPct = hours.reduce((sum, h) => sum + h.cloud, 0) / hours.length;
       for (const speciesId of scored) {
-        const { report, dnrTip } = reports[speciesId];
+        const { report, dnrReport, dnrTip } = reports[speciesId];
         const { light } = window;
         const { score, factors } = scorePick({ speciesId, c, light, cloudPct, abundance: water.fish[speciesId],
           river: riverFactor(speciesId, changePct, hoursAhead), report });
         picks.push({
           id: `${water.code}|${speciesId}|${window.start}`,
-          water, speciesId, window, score, label: labelFor(score),
+          water, speciesId, window, score, label: labelFor(score, report),
           confidence: confidence({ measured, hasReport: report !== null, daysAhead: (window.dayStart - today) / DAY }),
-          reasons: factors.slice(0, 3).map(f => reasonFor(f, { speciesId, c, light, report })),
+          reasons: factors.slice(0, 3).map(f => reasonFor(f, { speciesId, c, light })),
           warnings: [...(ice.note ? [ice.note] : []), ...checks.warnings],
           lure: lureFor(speciesId, c, light),
-          dnrTip, c, measured, mode: ice.mode, shoreOnly: checks.shoreOnly,
+          dnrReport, dnrTip, c, measured, mode: ice.mode, shoreOnly: checks.shoreOnly, boatOnly: isBoatOnly(water) && !onIce,
         });
       }
     }
@@ -171,6 +170,9 @@ export function buildPicks({ weather, rivers, dnr, now }) {
 
 const isWeekend = time => new Date(dateOf(time)).getUTCDay() % 6 === 0;
 
+const sooner = (a, b) => a.window.start - b.window.start;
+const goFirst = (a, b) => (b.label === 'Go') - (a.label === 'Go') || b.score - a.score || sooner(a, b);
+
 export function groupPicks(picks, { species = 'any', access = 'any', when = 'any' } = {}) {
   const wanted = ({ water, speciesId, window, mode, shoreOnly }) =>
     (species === 'any' || speciesId === species)
@@ -179,11 +181,14 @@ export function groupPicks(picks, { species = 'any', access = 'any', when = 'any
     && (when === 'any' || isWeekend(window.start) || (when === 'evenings' && ['dusk', 'night'].includes(window.id)));
 
   const groups = new Map();
-  for (const pick of picks.filter(wanted).sort((a, b) => b.score - a.score || a.window.start - b.window.start)) {
+  for (const pick of picks.filter(wanted).sort(goFirst)) {
     const key = `${pick.water.code}|${pick.speciesId}`;
-    const group = groups.get(key);
-    if (!group) groups.set(key, { best: pick, also: [] });
-    else if (group.also.length < 2 && group.best.score - pick.score <= 5) group.also.push(pick);
+    groups.set(key, [...(groups.get(key) ?? []), pick]);
   }
-  return [...groups.values()];
+  return [...groups.values()].map(group => {
+    const [best] = group;
+    const close = group.filter(p => best.score - p.score <= 5).sort(sooner);
+    const lead = close.find(p => p.label === best.label);
+    return { lead, also: close.filter(p => p !== lead && worthIt(p)).slice(0, 2) };
+  }).sort((a, b) => goFirst(a.lead, b.lead));
 }

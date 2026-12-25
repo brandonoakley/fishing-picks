@@ -6,11 +6,19 @@ import { iceRule, windowChecks } from '../js/checks.js';
 const CHECK = "The app can't tell if ice is safe. Check thickness yourself.";
 const FORMING = 'Ice may be forming. Stay off it.';
 const POSSIBLE = 'Ice is possible. Stay off it.';
+const WARMED = 'The DNR reported ice, but the water may have warmed since.';
 
-// kind, status, age, c, thawed, allow, mode, note
+// kind, status, age today, c, thawed, allow, mode, note, days ahead
 const ICE = [
-  ['lake', 'Fishable', 3, 6, false, true, 'ice', CHECK],
+  ['lake', 'Fishable', 3, 1, false, true, 'ice', CHECK],
   ['river', 'Fishable', 3, 1, false, false],
+  // "Fishable" on water above 4C: refused, unless the estimate has been above 4C for a week
+  ['lake', 'Fishable', 3, 4, false, true, 'ice', CHECK],
+  ['river', 'Fishable', 3, 4, false, false],
+  ['lake', 'Fishable', 3, 4.1, false, false, 'open', WARMED],
+  ['river', 'Fishable', 3, 4.1, false, false, 'open', WARMED],
+  ['lake', 'Fishable', 3, 4.1, true, true, 'open', null],
+  ['river', 'Fishable', 3, 4.1, true, true, 'open', null],
   ['lake', 'Not Recommended', 40, 8, true, false],
   ['river', 'Not Recommended', 2, 8, true, false],
   ['lake', 'Thin', 1, 8, true, false],
@@ -24,7 +32,7 @@ const ICE = [
   ['lake', null, null, 12, true, true, 'open', null],
   ['river', 'None', null, 5, false, true, 'open', null],
   // status text ignores case and spaces; blank is no status
-  ['lake', ' fishABLE ', 13, 6, false, true, 'ice', CHECK],
+  ['lake', ' fishABLE ', 13, 3, false, true, 'ice', CHECK],
   ['lake', ' NONE ', 3, 8, false, true, 'open', null],
   ['lake', 'not recommended', null, 20, true, false],
   ['river', 'Status Unsure', null, 20, true, false],
@@ -50,6 +58,20 @@ const ICE = [
   ['lake', 'None', 13, 1, false, true, 'open', FORMING],
   ['lake', 'None', 0, 1, false, true, 'open', FORMING],
   ['lake', 'Fishable', 0, 1, false, true, 'ice', CHECK],
+  // a status that allows fishing must still be under 14 days old on the day itself
+  ['lake', 'Fishable', 10, 1, false, true, 'ice', CHECK, 3],
+  ['lake', 'Fishable', 10, 1, false, false, undefined, undefined, 4],
+  ['lake', 'Fishable', 10, 6, true, true, 'open', null, 4],
+  ['lake', 'None', 10, 1, false, true, 'open', FORMING, 3],
+  ['lake', 'None', 10, 1, false, false, undefined, undefined, 4],
+  ['lake', 'None', 10, 6, false, true, 'open', null, 3],
+  ['lake', 'None', 10, 6, false, false, undefined, undefined, 4],
+  ['river', 'None', 10, 1, false, true, 'open', POSSIBLE, 4],
+  ['lake', 'None', -1, 1, false, false, undefined, undefined, 2],
+  // one that forbids it counts from today
+  ['river', 'Fishable', 13, 1, false, false, undefined, undefined, 6],
+  ['river', 'Fishable', 13, 6, false, false, 'open', WARMED, 6],
+  ['lake', 'Not Recommended', 13, 6, true, false, undefined, undefined, 6],
 ];
 
 const assertRefused = r => {
@@ -58,10 +80,10 @@ const assertRefused = r => {
   assert.doesNotMatch(r.note, /\bsafe\b/i);
 };
 
-for (const [kind, status, ageDays, c, thawed, allow, mode, note] of ICE) {
-  test(`ice: ${kind} ${JSON.stringify(status)} age ${ageDays} at ${c}C thawed ${thawed}`, () => {
-    const r = iceRule({ kind, status, ageDays, c, thawed });
-    if (allow) assert.deepEqual(r, { allow, mode, note });
+for (const [kind, status, ageDays, c, thawed, allow, mode, note, ahead = 0] of ICE) {
+  test(`ice: ${kind} ${JSON.stringify(status)} age ${ageDays}+${ahead} at ${c}C thawed ${thawed}`, () => {
+    const r = iceRule({ kind, status, ageDays, ageOnDay: ageDays === null ? null : ageDays + ahead, c, thawed });
+    if (mode) assert.deepEqual(r, { allow, mode, note });
     else assertRefused(r);
   });
 }
@@ -70,7 +92,7 @@ for (const c of [null, undefined, NaN, Infinity]) {
   test(`ice: water temperature ${c} refuses and says it is unknown`, () => {
     for (const kind of ['lake', 'river']) {
       for (const [status, ageDays] of [[null, null], ['None', 3], ['Fishable', 3]]) {
-        const r = iceRule({ kind, status, ageDays, c, thawed: true });
+        const r = iceRule({ kind, status, ageDays, ageOnDay: ageDays, c, thawed: true });
         assertRefused(r);
         if (kind === 'lake' || status !== 'Fishable') assert.match(r.note, /temperature is unknown/i);
       }
@@ -79,7 +101,7 @@ for (const c of [null, undefined, NaN, Infinity]) {
 }
 
 test('ice: DNR status is checked before temperature', () => {
-  const r = iceRule({ kind: 'lake', status: 'Not Recommended', ageDays: 1, c: null, thawed: true });
+  const r = iceRule({ kind: 'lake', status: 'Not Recommended', ageDays: 1, ageOnDay: 1, c: null, thawed: true });
   assertRefused(r);
   assert.match(r.note, /DNR/);
 });

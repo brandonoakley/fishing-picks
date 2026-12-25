@@ -1,6 +1,6 @@
 # Cedar Rapids fishing picks: design
 
-Date: 2026-12-24. Status: approved 2026-12-24, including public hosting on GitHub.
+Date: 2026-12-24. Status: approved 2026-12-24, including public hosting on GitHub. Updated the same day after a run through a year of real weather: what Go means **(D)**, the ice rules and the cards.
 
 **(D)** marks what the owner decided. Everything else is a proposal they can change.
 
@@ -20,7 +20,7 @@ It should improve the odds. It cannot promise a bite, and must never read as if 
 6. Say "nothing's worth the drive" when that's true.
 7. Record trips, so the owner can see whether the picks work.
 
-**Success:** after 10 or more logged trips, "Go" picks produce fish clearly more often than the owner's trips did before.
+**Success:** after 10 or more logged picks, Go picks produce fish clearly more often than the owner's trips did before. Go will be rare, so Maybe picks are tallied too.
 
 ## Not in this version
 
@@ -42,8 +42,8 @@ It should improve the odds. It cannot promise a bite, and must never read as if 
 
 | Approach | Trade-off |
 |---|---|
-| **Phone web page plus a daily helper: chosen (D)** | Can use DNR reports in the scores. One extra part to maintain. |
-| Phone web page only | Simplest, but can't read DNR reports, so it may recommend a fish local anglers report as slow. |
+| **Phone web page plus a daily helper: chosen (D)** | Can use DNR reports in the scores, and Go depends on them. One extra part to maintain. |
+| Phone web page only | Simplest, but can't read DNR reports, so it could never say Go, and might rank a fish local anglers report as slow first. |
 | iPhone app | Could send alerts, but is the most work, is iPhone-only, and generally needs a paid Apple developer account. |
 
 ## What the owner sees
@@ -58,10 +58,13 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
  GO      Lake Macbride - Crappie
          Sat, 6:10-9:10 pm        81
          Water about 68F (estimated)
+         DNR report 3 days ago: Good
          + Water in crappie's best range
          + Dusk is a feeding peak
-         + DNR report 3 days ago: Good
+         + Strong numbers here
          Also good: Sun dusk (79)
+         DNR tip (Jul 15): "Try the brush
+         piles at dusk."
          Try: small jig and minnow under
          a bobber, near brush piles
          Confidence: medium
@@ -69,6 +72,7 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
  --------------------------------------
  MAYBE   Cedar River - Channel catfish
          Fri, 9:10 pm-midnight    58
+         No recent DNR report for this fish.
  --------------------------------------
  More picks (6)      My trips (4)
 
@@ -76,10 +80,14 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
  DNR reports: collected today
 ```
 
-- **Best picks first:** at most five, one per water and species, each showing its best time and up to two others within 5 points of it. Conditions change slowly, so several days often score alike. "More picks" shows the rest.
+- **Best picks first:** Go first, then by score, then the earlier one. At most five, one per water and species; "More picks" shows the rest.
+- **The time on each card:** the soonest window with the same label as that group's best and within 5 points of it, since several days often score alike. "Also good" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by the window they show. Windows with less than an hour left are left out.
+- **No Go, but something is Maybe:** "No Go picks this week," then "Here are the best Maybes." If only the filters hide the Go picks: "No Go picks with these filters," with a button to clear them.
 - **Nothing scores 45 or more:** the page leads with "Nothing's worth the drive this week," then shows the best of a poor set, labeled as such.
-- **Labels:** Go is 65 or more, Maybe is 45-64, Stay home is under 45. The score is a ranking, not a percent chance, and the page says so.
-- **Reasons:** each pick shows the two or three things that moved its score most, good or bad.
+- **Labels:** see "What Go means." The score is a ranking, not a percent chance, and the page says so. A Maybe scoring 65 or more says "Conditions look good, but there's no recent Good report from the DNR."
+- **DNR rating:** every card shows it on its own line, or "No recent DNR report for this fish."
+- **Reasons:** each pick shows the three things besides the report that moved its score most, good or bad.
+- **Access:** "Shore only" when the ramp is closed or not recommended, and "Boat only" for water with a boat and no shore access. Ice picks show neither.
 - **Filters:** species, shore or boat, and when you can go (any day, weekends, or evenings and weekends). The page remembers the choices.
 - Labels use words as well as color. Text is large, and buttons are easy to tap.
 
@@ -118,7 +126,17 @@ score   = science x (1 - w)  +  report x light x w
 w       = 0.5 x (1 - report age in days / 21), never below 0
 ```
 
-With no DNR report for that water and species, `w` is 0 and the science score stands alone.
+With no DNR report for that water and species, `w` is 0 and the science score stands alone. A Good or Excellent report never lowers a score: if the blend comes out lower, the science score stands.
+
+### What Go means
+
+**(D)** Go needs a good report:
+
+- **Go:** a score of 65 or more, and the newest usable DNR rating for that fish at that water is Good or Excellent and 14 days old or less today.
+- **Maybe:** any other score of 45 or more.
+- **Stay home:** under 45.
+
+By score alone, a year of real weather gave a Go every day from April 8 to November 22, with about 42 a day in July. Weather can't separate one summer day from the next, but local reports can. So Go will be rare, and the seven lakes without DNR reports can't be Go.
 
 ### Temperature
 
@@ -147,7 +165,7 @@ The best ranges come from research. **The cold-water values are judgment.** Stud
 - **Dawn** is 1 hour before sunrise to 2 hours after. **Dusk** is 2 hours before sunset to 1 hour after. **Day** is between them. **Night** is the end of dusk to midnight.
 - **Clouds** raise the Day value for walleye and bass by up to .15, in proportion to cloud cover.
 - **Day is split in two** at midpoint, morning and afternoon, so one storm or cloudy spell doesn't decide the whole day.
-- Windows already over are not shown as picks. They move to "How did it go?" (see Trip log).
+- Windows already over, or with less than an hour left, are not shown as picks. They move to "How did it go?" (see Trip log).
 
 ### River adjustment
 
@@ -160,7 +178,7 @@ It applies to windows in the next 48 hours, because we have no flow forecast.
 
 ### DNR reports
 
-Ratings become: Excellent 95, Good 80, Fair 55, Slow 25. "Status Unsure," a rating we don't recognize, or a rating with no date doesn't affect the score. Black and white crappie share one score, using the newer report; if they have the same date, the average.
+Ratings become: Excellent 95, Good 80, Fair 55, Slow 25. "Status Unsure," a rating we don't recognize, or a rating with no date doesn't affect the score. Black and white crappie share one score, using the newer report; if they have the same date, the average, which counts toward Go when it's at least Good's 80.
 
 ### Confidence
 
@@ -194,23 +212,28 @@ These warn or block; they don't change the score. A blocked window is skipped an
 | Wind chill below 0°F | Warning |
 | Gust or feels-like value missing for any hour | Warning: "Wind forecast is missing"; a missing gust blocks boat-only waters |
 | River level known, but not its 24-hour change | Warning for the next 48 hours: "River trend unknown" |
-| DNR says ramp is closed or not recommended | Treated as shore-only |
+| DNR says ramp is closed or not recommended | Treated as shore-only, except for ice picks, which don't need a ramp |
 
 **Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off. Every ice decision uses the coldest of the plain estimate, the temperature shown, and an estimate started from each colder sensor reading (under 6 hours old) or DNR reading (from the last 7 days). A cold reading counts here even when it's too far from the estimate to show, unless that estimate is above 12°C, where ice isn't plausible. So a warm reading can't switch off a warning, and a cold one can switch it on. A day with no air temperature and no reading doesn't count toward the 7 days below.
 
+"Thawed" below means that value was above 4°C on each of the last 7 days, including today. A status that allows fishing counts as current only if it will be under 14 days old on the day of the window. One that forbids it, including "Fishable" on a river, counts its age from today.
+
 | Situation | Lakes | Rivers |
 |---|---|---|
-| DNR says "Fishable," under 14 days old | Ice fishing picks only, with "The app can't tell if ice is safe. Check thickness yourself." | No picks |
+| DNR says "Fishable," current, water 4°C or lower | Ice fishing picks only, with "The app can't tell if ice is safe. Check thickness yourself." | No picks |
+| DNR says "Fishable," current, water above 4°C, not thawed | No picks: "The DNR reported ice, but the water may have warmed since." | Same |
+| DNR says "Fishable," current, water above 4°C, thawed | Treated as no current status | Same |
 | DNR says "Not Recommended," or an unknown status | No picks, whatever the estimate says | No picks |
-| DNR says "None," under 14 days old, water 4°C or lower | Open-water picks, with "Ice may be forming. Stay off it." | Same |
+| DNR says "None," current, water 4°C or lower | Open-water picks, with "Ice may be forming. Stay off it." | Same |
 | No status, or an old "Fishable" or "None," water 4°C or lower | No picks | Picks, with "Ice is possible. Stay off it." |
-| No current status, water above 4°C | No picks unless the estimate was above 4°C on each of the last 7 days, including today | Normal |
+| DNR says "None," current, water above 4°C | Normal | Normal |
+| No current status, water above 4°C | No picks unless thawed | Normal |
 
 This means the seven lakes without DNR reports drop out once their estimate falls to 4°C, usually from late fall until it has been above 4°C for a week in spring. That's deliberate: we'd be guessing about ice. The page says so.
 
 ## Lures
 
-Chosen by species and water temperature. If a DNR comment for that water and species is under 21 days old, show it first, credited and dated.
+Chosen by species and water temperature. If a DNR comment for that water and species is under 21 days old, show it first, credited and dated, above the lure.
 
 | Species | Below 10°C (50°F) | 10-20°C (50-68°F) | Above 20°C (68°F) |
 |---|---|---|---|
@@ -228,7 +251,7 @@ These are common practice, not research. The builder should check them against t
 - **"How did it go?"** sits at the top when a saved pick's window has started, for 3 days. One tap on "Caught fish" or "Nothing" logs it, and it can be undone. Picks not logged are ignored, not counted as failures.
 - **"Add a trip"** records trips that weren't picks: date, water, species, result.
 - **Starting point:** the first visit asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
-- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 5 of 7. Before the app: about 3 of 10."
+- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once."
 - **Storage:** trips stay only on the phone, and phones can clear website data. The page suggests adding it to the home screen before the first trip is logged. "Copy my trips" exports them as text, and "Restore" reads that text back in.
 
 ## How it's built
@@ -273,16 +296,16 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 | Crappie feeding peaks in the evening. | [Wisconsin DNR](https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/Species_crappie.pdf) | Light |
 | Bluegill catch in nets was highest around dawn. Read as a search summary only. | [Shoup and others, 2004](https://agriculture.okstate.edu/departments-programs/natural-resource/research/natural-resource-labs/shoup-fisheries-management-and-fisheries-ecology-lab/site-file/documents/publications/shoup-et-al-2004.pdf) | Light |
 
-**Weakest parts:** bass light values, all cold-water values, abundance, and the weight given to DNR reports. They're reasonable starting points, not findings. The page should link to a short "How this works" section that says so.
+**Weakest parts:** bass light values, all cold-water values, abundance, and the weight given to DNR reports, including the 14-day limit for Go. They're reasonable starting points, not findings. The page should link to a short "How this works" section that says so.
 
 ## Checks before it's called done
 
-1. Score tests: each species at known temperatures and windows; the report blend at 0, 10 and 21 days old; no result outside 0-100.
-2. Season check for a moderate-abundance water with no report. At 25°C, catfish at night is Go and at midday isn't. At 1°C, every species is Stay home.
+1. Score tests: each species at known temperatures and windows; the report blend at 0, 10 and 21 days old; a Good report never lowering a score; no result outside 0-100.
+2. Season check for a moderate-abundance water with no report. At 25°C, catfish at night scores over 65 but is Maybe, and at midday is under 45. At 1°C, every species is Stay home. Over a year of real weather, there's no Go at all without reports or when every report is Slow.
 3. Sensor rejection: with Palo missing, a Vinton reading of 8.9°C against an estimate of 1°C is ignored.
 4. DNR reader tests against saved copies of both county pages, including a water with no fish reports, a blank temperature and an unknown rating.
 5. Each failure in "When something fails," simulated.
-6. Every row of the ice table, for a lake and a river.
+6. Every row of the ice table, for a lake and a river, including a status that turns 14 days old during the week.
 7. A pick shown on Saturday can still be logged on Sunday with Saturday's score, and copied trips restore exactly.
 8. A real look at the live page at phone size, in bright and dark settings.
 

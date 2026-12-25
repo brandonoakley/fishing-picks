@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  windowText, tempText, agoText, dateText, centralDate, dnrText, headline, isUpdating, notices, reviewRows, mergeLoad,
+  windowText, tempText, agoText, dateText, centralDate, dnrText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
 } from '../js/format.js';
 
 const MIN = 60e3, H = 60 * MIN, D = 24 * H;
@@ -64,7 +64,7 @@ test('DNR collection date', () => {
 test('headline state', () => {
   const go = { label: 'Go' }, maybe = { label: 'Maybe' }, poor = { label: 'Stay home' };
   const state = (picks, shown, over) =>
-    headline({ weather: {}, loading: false, picks, groups: shown.map(best => ({ best })), ...over });
+    headline({ weather: {}, loading: false, picks, groups: shown.map(lead => ({ lead })), ...over });
   assert.equal(state([], [], { weather: null, loading: true }), 'loading');
   assert.equal(state([], [], { weather: null }), 'noWeather');
   assert.equal(state([], []), 'noPicks');
@@ -73,7 +73,10 @@ test('headline state', () => {
   assert.equal(state([poor], [poor]), 'nothing');
   assert.equal(state([poor], [poor], { unchecked: 3 }), 'nothingChecked');
   assert.equal(state([go, poor], [poor], { unchecked: 3 }), 'filteredLow');
-  assert.equal(state([maybe, poor], [maybe, poor]), 'good');
+  assert.equal(state([maybe, poor], [maybe, poor]), 'maybes');
+  assert.equal(state([maybe, poor], [poor]), 'filteredLow');
+  assert.equal(state([go, maybe], [go, maybe]), 'good');
+  assert.equal(state([go, maybe], [maybe]), 'filteredMaybes');
   assert.equal(state([go], [go], { loading: true }), 'good');
 });
 
@@ -127,4 +130,16 @@ test('a failed refresh keeps the last good data and its age', () => {
     rivers: { readings: { a: [1] }, flow: { b: [2], c: [1] } }, errors,
   });
   assert.equal(mergeLoad(first, { ...first, weather: 'new weather' }, 2000).weatherAt, 2000);
+});
+
+test('the tally leaves out parts with no trips', () => {
+  const text = over => tallyText({ goCaught: 0, goTotal: 0, maybeCaught: 0, maybeTotal: 0, baseline: undefined, ...over });
+  const NOTE = ' This counts picks you logged, so one outing can count more than once.';
+  const go = { goCaught: 2, goTotal: 3 }, maybe = { maybeCaught: 4, maybeTotal: 9 };
+  assert.equal(text({ ...go, ...maybe, baseline: 3 }),
+    `Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10.${NOTE}`);
+  assert.equal(text({ ...go, baseline: null }), `Go picks: caught fish on 2 of 3.${NOTE}`);
+  assert.equal(text(maybe), `Maybe picks: caught fish on 4 of 9.${NOTE}`);
+  assert.equal(text({}), 'No picks logged yet.');
+  assert.equal(text({ baseline: 0 }), 'No picks logged yet. Before the app: about 0 of 10.');
 });

@@ -94,7 +94,7 @@ test('log ignores an unknown pick and a result that is not true or false', () =>
   assert.deepEqual(t.trips(), []);
 });
 
-test('the tally counts only logged Go picks', () => {
+test('the tally counts logged Go and Maybe picks', () => {
   const t = createTrips(memory());
   const maybe = pick({ speciesId: 'bass', label: 'Maybe', score: 50 });
   const missed = pick({ speciesId: 'bluegill' });
@@ -103,7 +103,7 @@ test('the tally counts only logged Go picks', () => {
   t.log(maybe.id, true);
   t.log(missed.id, false);
   t.add(added);
-  assert.deepEqual(t.tally(), { goCaught: 1, goTotal: 2, baseline: undefined });
+  assert.deepEqual(t.tally(), { goCaught: 1, goTotal: 2, maybeCaught: 1, maybeTotal: 1, baseline: undefined });
 });
 
 test('the baseline tells never asked from skipped, and takes only 0 to 10', () => {
@@ -303,7 +303,7 @@ test('storage that throws keeps trips in memory', () => {
     t.setBaseline(2);
     t.setFilters({ species: 'bass' });
     assert.equal(t.trips().length, 2);
-    assert.deepEqual(t.tally(), { goCaught: 1, goTotal: 1, baseline: 2 });
+    assert.deepEqual(t.tally(), { goCaught: 1, goTotal: 1, maybeCaught: 0, maybeTotal: 0, baseline: 2 });
     assert.equal(JSON.parse(t.exportText()).trips.length, 2);
   }
 });
