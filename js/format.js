@@ -27,6 +27,13 @@ export function windowText({ start, end }, now) {
   return `${day}, ${from.digits}${from.half === to.half ? '' : ` ${from.half}`}-${endText}`;
 }
 
+// "5 AM", with the day when it isn't today.
+export function hourText(time, now) {
+  const { weekday, digits, half } = clockParts(time);
+  const hour = digits === '12:00' ? (half === 'am' ? 'midnight' : 'noon') : `${digits.split(':')[0]} ${half.toUpperCase()}`;
+  return centralDate(time) === centralDate(now) ? hour : `${weekday} ${hour}`;
+}
+
 export function tempText(c, measured) {
   const f = Math.round(c * 9 / 5 + 32);
   return measured ? `${f}°F (measured)` : `about ${f}°F (estimated)`;
@@ -75,6 +82,13 @@ export function notices({ weather, weatherAt, dnr, errors, loading, unchecked, n
     errors.dnr && errors.dnr.message + (dnr ? '' : " Ramp closures and DNR ice reports aren't included."),
     unchecked > 0 && 'Forecast is missing for some times.',
   ].filter(Boolean);
+}
+
+export function outlookText({ sooner, later, worthIt }, now) {
+  const when = hour => `${hourText(hour.start, now)} (${hour.score})`;
+  if (!worthIt) return `Nothing reaches 45 in the next 48 hours.${later ? ` The least bad hour is ${when(later)}.` : ''}`;
+  if (!later) return 'Nothing in the next 48 hours is clearly better than now.';
+  return `${sooner ? `Better at ${when(sooner)}. ` : ''}Best at ${when(later)}.`;
 }
 
 export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline }) {

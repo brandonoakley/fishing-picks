@@ -1,14 +1,16 @@
 import { SPECIES, WATERS } from './data.js';
 import { loadAll } from './sources.js';
 import { buildPicks, groupPicks } from './picks.js';
+import { HOURS_SHOWN, buildHours, outlook } from './hourly.js';
+import { drawChart, hourAt, levelOf } from './chart.js';
 import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
   STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
-  headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
+  hourText, outlookText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
 } from './format.js';
 
-const MIN = 60e3;
+const MIN = 60e3, HOUR = 60 * MIN;
 const $ = id => document.getElementById(id);
 
 function el(tag, props, ...children) {
@@ -41,6 +43,7 @@ const logged = new Map(); // picks logged since the page opened, so they can be 
 let data = { weather: null, weatherAt: null, rivers: { readings: {}, flow: {} }, dnr: null, errors: {} };
 let started = 0, finished = 0, startedAt = 0; // loads, numbered in the order they began
 let showAllReviews = false;
+let chosenHour = null; // the start of the hour picked on the graph; null follows the clock
 let deleting = null; // the trip waiting for a yes
 let copied = null; // the text last copied or offered for copying
 
@@ -70,6 +73,10 @@ function alsoGood(pick, lead, now) {
   return el('li', {}, `${windowText(pick.window, now)} (${pick.score})`, extra);
 }
 
+const reasonList = reasons => el('ul', { className: 'reasons' }, reasons.map(({ good, text }) => el('li', {},
+  el('span', { className: 'mark', ariaHidden: 'true' }, good ? '+' : '-'),
+  el('span', { className: 'sr-only' }, good ? 'Good: ' : 'Bad: '), text)));
+
 function card({ lead, also }, now) {
   const { water, speciesId, label, score, window, c, measured, mode, shoreOnly, boatOnly, warnings, reasons,
     whyNotGo, dnrReport, dnrTip, lure } = lead;
@@ -83,13 +90,51 @@ function card({ lead, also }, now) {
     el('p', {}, `Water ${tempText(c, measured)}`),
     warnings.map(warning),
     el('p', {}, dnrReport),
-    el('ul', { className: 'reasons' }, reasons.map(({ good, text }) => el('li', {},
-      el('span', { className: 'mark', ariaHidden: 'true' }, good ? '+' : '-'),
-      el('span', { className: 'sr-only' }, good ? 'Good: ' : 'Bad: '), text))),
+    reasonList(reasons),
     also.length ? [el('p', { className: 'also' }, 'Also good:'), el('ul', {}, also.map(p => alsoGood(p, lead, now)))] : null,
     dnrTip ? el('p', {}, `DNR tip (${dateText(dnrTip.date)}): ${dnrTip.text}`) : null,
     el('p', {}, `Try: ${lure}`),
     el('p', {}, `Confidence: ${lead.confidence}`));
+}
+
+function hourDetail({ start, score, label, pick, reason, weather }, now) {
+  const time = start <= now ? 'Now' : hourText(start, now);
+  const { water, speciesId, mode, reasons, warnings, shoreOnly, boatOnly } = pick ?? {};
+  const top = el('p', { className: 'top' }, el('span', {}, time),
+    label ? el('span', { className: 'label' }, `${score} ${label}`) : null);
+  if (!pick) return el('article', { className: label ? 'bad' : 'home' }, top, el('p', {}, `${reason}.`));
+  return el('article', { className: levelOf(score) },
+    top,
+    el('h3', {}, `Best bet: ${water.name}, ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
+    shoreOnly || boatOnly ? el('p', {}, el('strong', {}, boatOnly ? 'Boat only' : 'Shore only')) : null,
+    water.rule ? el('p', {}, water.rule) : null,
+    warnings.map(warning),
+    reasonList([...reasons, ...weather.map(text => ({ good: false, text }))]),
+    weather.length ? el('p', {}, `Fish activity ${pick.score}. Weather takes off ${pick.score - score}.`) : null);
+}
+
+function drawHours(now) {
+  const hours = buildHours({ ...data, now }, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
+  $('hours').hidden = !hours.length;
+  if (!hours.length) return;
+  const found = hours.findIndex(h => h.start === chosenHour), index = Math.max(0, found);
+  if (found < 0) chosenHour = null;
+  const view = outlook(hours), current = hours[0], chosen = hours[index];
+  fill($('hours-now'),
+    el('h2', { tabIndex: -1 }, current.score === null ? 'Now: no score' : `Now: ${current.score}`,
+      current.label ? el('span', { className: `label ${levelOf(current.score)}` }, current.label) : null),
+    el('p', {}, view ? outlookText(view, now) : `${current.reason}.`));
+  fill($('hours-chart'), drawChart(hours, index, now));
+  $('hours-chart').ariaValueNow = index;
+  $('hours-chart').ariaValueText = `${index ? hourText(chosen.start, now) : 'Now'}, ${[chosen.score !== null && `score ${chosen.score}, ${chosen.label}`, chosen.reason].filter(Boolean).join(', ')}`;
+  fill($('hours-detail'), hourDetail(chosen, now));
+}
+
+function chooseHour(index) {
+  const first = Math.floor(Date.now() / HOUR) * HOUR;
+  const to = Math.min(HOURS_SHOWN - 1, Math.max(0, index));
+  chosenHour = to ? first + to * HOUR : null;
+  drawHours(Date.now());
 }
 
 function drawHeadline(state, groups, unchecked, loading, now) {
@@ -210,6 +255,7 @@ function draw() {
   const state = headline({ weather: data.weather, loading, picks, groups, unchecked });
   const top = groups.slice(0, 5), more = groups.slice(5);
 
+  drawHours(now);
   drawHeadline(state, groups, unchecked, loading, now);
   fill($('cards'), top.map(g => card(g, now)));
   $('more').hidden = !more.length;
@@ -284,6 +330,18 @@ $('baseline-form').onsubmit = event => {
   answerBaseline(Number($('baseline-count').value));
 };
 $('baseline-skip').onclick = () => answerBaseline(null);
+
+$('hours-chart').onclick = event =>
+  chooseHour(hourAt(event.clientX - $('hours-chart').getBoundingClientRect().left));
+$('hours-chart').onkeydown = event => {
+  const now = Number($('hours-chart').ariaValueNow);
+  const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1,
+    PageUp: now + 6, PageDown: now - 6, Home: 0, End: HOURS_SHOWN - 1 }[event.key];
+  if (to === undefined) return;
+  event.preventDefault();
+  chooseHour(to);
+  $('hours-chart').querySelector('.dot').scrollIntoView({ block: 'nearest', inline: 'center' });
+};
 
 $('more').ontoggle = draw;
 

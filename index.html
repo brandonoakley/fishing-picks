@@ -53,6 +53,15 @@
     <div id="review-list"></div>
   </section>
 
+  <section id="hours" hidden>
+    <div id="hours-now" role="status" aria-live="polite"></div>
+    <div id="hours-scroll">
+      <div id="hours-chart" role="slider" tabindex="0" aria-label="Score by hour, next 48 hours" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0"></div>
+    </div>
+    <p id="hours-hint">Scroll sideways for later hours. Tap one for details.</p>
+    <div id="hours-detail"></div>
+  </section>
+
   <section id="picks">
     <div id="headline" role="status" aria-live="polite"><h2 tabindex="-1">Loading…</h2></div>
     <p>The score ranks picks against each other. It's not a percent chance. <a href="#how">How this works</a></p>
@@ -114,6 +123,10 @@
   <section id="how">
     <h2>How this works</h2>
     <p>The score is a ranking, not a percent chance. It combines water temperature, time of day, how common the fish is in that water, and, on rivers, whether the water is rising or falling. Clouds raise walleye and bass scores by day. A DNR report counts for up to half, fading to nothing at 21 days old, but a Good or Excellent one never lowers a score.</p>
+
+    <h3>Hourly scores</h3>
+    <p>The graph shows the best score at any water for each of the next 48 hours, for the fish and access you chose. It ignores the "When" filter. It starts from the same score as the picks, then takes points off for wind, cold, heat, rain and snow. So an hour can score lower than the pick below it. The amounts taken off are judgment, not research.</p>
+    <p>Red is under 45, Stay home. Green is 65 or more. Those hours say Good, or Go when a recent DNR report backs them up. An hour with no safe place to fish scores 0.</p>
 
     <h3>Go, Maybe and Stay home</h3>
     <p>Go needs a score of 65 or more and a Good or Excellent DNR report for that fish at that water, 14 days old or less. Any other score of 45 or more is Maybe. Under 45 is Stay home.</p>
