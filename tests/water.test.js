@@ -13,6 +13,23 @@ test('an anchor resets the series and later days continue from it', () => {
   const m = tempSeries([{ start: 0, c: 10 }, { start: 1, c: 10 }, { start: 2, c: 12 }], 7, { start: 1, c: 5 });
   near(m.get(1), 5); near(m.get(2), 6);
 });
+test('a missing air value carries the previous value and keeps its day', () => {
+  for (const bad of [null, undefined, NaN]) {
+    const m = tempSeries([{ start: 0, c: 20 }, { start: 1, c: bad }, { start: 2, c: 13 }], 7, null);
+    assert.deepEqual([...m], [[0, 20], [1, 20], [2, 19]]);
+  }
+});
+test('the series starts at the first day with an air value', () => {
+  for (const bad of [null, undefined]) {
+    const m = tempSeries([{ start: 0, c: bad }, { start: 1, c: 20 }], 7, null);
+    assert.deepEqual([...m], [[1, 20]]);
+    assert.equal(tempSeries([{ start: 0, c: bad }, { start: 1, c: bad }], 7, null).size, 0);
+  }
+});
+test('an anchor applies on a day with no air value and can start the series', () => {
+  const m = tempSeries([{ start: 0, c: null }, { start: 1, c: null }, { start: 2, c: 12 }], 7, { start: 1, c: 5 });
+  assert.deepEqual([...m], [[1, 5], [2, 6]]);
+});
 test('sensor choice rejects bad readings', () => {
   const now = 10 * H, r = (site, c, h) => ({ site, c, time: now - h * H });
   assert.equal(chooseSensor([r('palo', 1.2, 1), r('vinton', 8.9, 1)], 1, now).site, 'palo');

@@ -1,11 +1,14 @@
 const HOUR = 3600e3;
 
 export function tempSeries(air, tau, anchor) {
-  let w = air[0]?.c;
-  return new Map(air.map(({ start, c }) => {
-    w = start === anchor?.start ? anchor.c : Math.max(.5, w + (c - w) / tau);
-    return [start, w];
-  }));
+  const series = new Map();
+  let w;
+  for (const { start, c } of air) {
+    if (start === anchor?.start) w = anchor.c;
+    else if (Number.isFinite(c)) w = Math.max(.5, (w ?? c) + (c - (w ?? c)) / tau);
+    if (w !== undefined) series.set(start, w);
+  }
+  return series;
 }
 
 export function chooseSensor(readings, estimate, now) {
