@@ -12,16 +12,21 @@ const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)
   && new Date(d).toISOString().startsWith(d);
 const isBaseline = n => n === null || (Number.isInteger(n) && n >= 0 && n <= 10);
 const isObject = x => typeof x === 'object' && x !== null && !Array.isArray(x);
+// typeof first: a regex or hasOwn would turn ["bass"] into "bass", and can throw on an object.
+const isCode = (x, shape) => typeof x === 'string' && shape.test(x);
 const knownPlace = (waterCode, speciesId) =>
-  WATERS.some(w => w.code === waterCode) && Object.hasOwn(SPECIES, speciesId);
-const knownPick = p => isObject(p) && Number.isFinite(p.start) && WINDOWS.includes(p.windowId)
-  && Number.isFinite(p.score) && LABELS.includes(p.label);
+  WATERS.some(w => w.code === waterCode) && typeof speciesId === 'string' && Object.hasOwn(SPECIES, speciesId);
+const knownPick = p => isObject(p) && Number.isFinite(p.start) && !Number.isNaN(new Date(p.start).getTime())
+  && WINDOWS.includes(p.windowId) && Number.isFinite(p.score) && p.score >= 0 && p.score <= 100
+  && LABELS.includes(p.label);
 
 // The checkers return a copy of the known fields only, or null.
 function checkTrip(t) {
   if (!isObject(t)) return null;
   const { id, date, waterCode, speciesId, caught, pick } = t;
-  if (typeof id !== 'string' || !id || typeof date !== 'string' || !isDate(date) || !knownPlace(waterCode, speciesId)
+  // Shape only: a water or fish later dropped from data.js must not take its trips with it.
+  if (typeof id !== 'string' || !id || typeof date !== 'string' || !isDate(date)
+    || !isCode(waterCode, /^[A-Z]{3}\d{2}$/) || !isCode(speciesId, /^[a-z]{1,20}$/)
     || typeof caught !== 'boolean' || !(pick === null || knownPick(pick))) return null;
   return { id, date, waterCode, speciesId, caught,
     pick: pick && { start: pick.start, windowId: pick.windowId, score: pick.score, label: pick.label } };
@@ -53,14 +58,25 @@ function read(text) {
     state: { version: 1, saved, trips,
       baseline: isBaseline(value.baseline) ? value.baseline : undefined,
       filters: isObject(value.filters) ? value.filters : {} },
-    damaged: saved.length < value.saved.length || trips.length < value.trips.length,
+    damaged: trips.length < value.trips.length, // saved picks are disposable
   };
+}
+
+// Copies to the first free -damaged key, unless one already holds this text. Throws if it can't.
+function keepCopy(storage, text) {
+  for (let n = 1; ; n++) {
+    const key = n === 1 ? `${KEY}-damaged` : `${KEY}-damaged-${n}`;
+    const held = storage.getItem(key);
+    if (held === text) return;
+    if (held === null) return storage.setItem(key, text);
+  }
 }
 
 const union = (mine, theirs) => [...mine, ...theirs.filter(t => !mine.some(m => m.id === t.id))];
 
 export function createTrips(storage) {
   let persistent = true;
+  let unsaved = false; // a change made here never reached storage
   let memory = null; // the latest state, as text
   let seen = null; // what storage held when it was last read or written
 
@@ -71,18 +87,19 @@ export function createTrips(storage) {
     try {
       const stored = storage.getItem(KEY);
       const { state: theirs, damaged } = stored === null ? { state: emptyState() } : read(stored);
-      if (persistent) state = theirs;
+      if (!unsaved) state = theirs;
       else if (stored !== seen) {
-        // shortcut: a trip removed in one of two tabs can come back, only after a failed save.
+        // shortcut: a trip removed in one of two tabs can come back, only after an unsaved change.
         state = { ...state, saved: union(state.saved, theirs.saved), trips: union(state.trips, theirs.trips),
           baseline: state.baseline === undefined ? theirs.baseline : state.baseline,
           filters: { ...theirs.filters, ...state.filters } };
       }
       seen = stored;
-      if (damaged && storage.getItem(`${KEY}-damaged`) === null) storage.setItem(`${KEY}-damaged`, stored);
+      if (damaged) keepCopy(storage, stored);
     } catch {
       canWrite = false; // never write over data that couldn't be read or copied aside
     }
+    const before = JSON.stringify(state);
     const result = change(state);
     memory = JSON.stringify(state);
     persistent = false;
@@ -91,8 +108,10 @@ export function createTrips(storage) {
         storage.setItem(KEY, memory);
         seen = memory;
         persistent = true;
+        unsaved = false;
       } catch { /* kept in memory */ }
     }
+    if (!persistent && memory !== before) unsaved = true;
     return result;
   }
 
@@ -150,7 +169,8 @@ export function createTrips(storage) {
     remove,
 
     add({ date, waterCode, speciesId, caught }) {
-      const trip = checkTrip({ id: crypto.randomUUID(), date, waterCode, speciesId, caught, pick: null });
+      const trip = knownPlace(waterCode, speciesId)
+        && checkTrip({ id: crypto.randomUUID(), date, waterCode, speciesId, caught, pick: null });
       if (!trip) return { ok: false, message: 'Check the date, water, fish and result.' };
       run(state => { state.trips.push(trip); });
       return { ok: true };

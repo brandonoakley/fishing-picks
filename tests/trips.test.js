@@ -120,7 +120,8 @@ test('added trips are checked, listed newest date first, and can be removed', ()
   const t = createTrips(memory());
   assert.deepEqual(t.add(added), { ok: true });
   assert.deepEqual(t.add({ ...added, date: '2026-07-09', waterCode: 'MVQ57', speciesId: 'walleye' }), { ok: true });
-  for (const bad of [{ waterCode: 'XXX' }, { speciesId: 'toString' }, { date: '2026-02-30' }, { date: '2026-13-01' },
+  for (const bad of [{ waterCode: 'XXX' }, { waterCode: 'ZZZ99' }, { speciesId: 'toString' }, { speciesId: ['bass'] },
+    { speciesId: { toString: 1 } }, { date: '2026-02-30' }, { date: '2026-13-01' },
     { date: '7/1/2026' }, { caught: 'true' }]) {
     const result = t.add({ ...added, ...bad });
     assert.equal(result.ok, false, JSON.stringify(bad));
@@ -192,9 +193,11 @@ test('bad restore text changes nothing', () => {
   const saved = { start: SATURDAY, windowId: 'dusk', score: 81, label: 'Go' };
   const bad = ['', 'hello', '{}', 'null', '[]', backup([good]).slice(0, -5), backup([good], { version: 2 }),
     backup({}), backup([good], { baseline: 11 }), backup([good], { pad: 'x'.repeat(1e6) }), undefined,
-    ...[null, { id: '' }, { id: 5 }, { caught: 'true' }, { waterCode: 'XXX' }, { speciesId: 'shark' }, { date: '2026-02-30' },
+    ...[null, { id: '' }, { id: 5 }, { caught: 'true' }, { waterCode: 'XXX' }, { waterCode: ['KEP52'] }, { speciesId: 'Shark' },
+      { speciesId: ['bass'] }, { speciesId: { toString: 1 } }, { date: '2026-02-30' },
       { pick: undefined }, { pick: {} }, { pick: { ...saved, label: 'Great' } }, { pick: { ...saved, windowId: 'noon' } },
-      { pick: { ...saved, score: '81' } }, { pick: { ...saved, start: null } }]
+      { pick: { ...saved, score: '81' } }, { pick: { ...saved, start: null } },
+      { pick: { ...saved, start: 1e20 } }, { pick: { ...saved, score: -1 } }, { pick: { ...saved, score: 101 } }]
       .map(over => backup([good, over && trip(over)]))];
   for (const text of bad) {
     const result = t.restore(text);
@@ -220,11 +223,63 @@ test('one bad trip keeps the good ones and a copy of the original', () => {
   assert.equal(storage.data.get(DAMAGED), text);
 });
 
-test('an earlier damaged copy is not replaced', () => {
+test('each damaged text is copied to its own key, once', () => {
   const storage = memory({ [KEY]: 'second', [DAMAGED]: 'first' });
   createTrips(storage);
-  assert.equal(storage.data.get(DAMAGED), 'first');
+  storage.data.set(KEY, 'third');
+  createTrips(storage);
+  storage.data.set(KEY, 'second');
+  createTrips(storage);
+  assert.deepEqual([DAMAGED, `${DAMAGED}-2`, `${DAMAGED}-3`, `${DAMAGED}-4`].map(k => storage.getItem(k)),
+    ['first', 'second', 'third', null]);
 });
+
+test('a second damaged text that cannot be copied is left in place', () => {
+  const storage = memory({ [KEY]: 'second', [DAMAGED]: 'first' });
+  const set = storage.setItem;
+  storage.setItem = (k, v) => k.startsWith(DAMAGED) ? fail() : set(k, v);
+  createTrips(storage).add(added);
+  assert.equal(storage.data.get(KEY), 'second');
+});
+
+test('a bad saved pick is dropped without making a copy', () => {
+  const good = { id: 'p', waterCode: 'KEP52', speciesId: 'bass', windowId: 'dusk', start: SATURDAY, end: SATURDAY + H,
+    score: 81, label: 'Go' };
+  const bad = [null, { ...good, start: 1e20 }, { ...good, score: 101 }, { ...good, speciesId: { toString: 1 } }];
+  const storage = memory({ [KEY]: JSON.stringify({ version: 1, saved: [...bad, good], trips: [trip()] }) });
+  const t = createTrips(storage);
+  assert.deepEqual(t.toReview(SATURDAY), [good]);
+  assert.deepEqual(t.trips(), [trip()]);
+  assert.equal(storage.data.has(DAMAGED), false);
+});
+
+test('a trip whose water or fish is no longer listed is kept', () => {
+  const old = trip({ waterCode: 'ZZZ99', speciesId: 'sauger', pick: { start: SATURDAY, windowId: 'dusk', score: 81, label: 'Go' } });
+  const storage = memory({ [KEY]: JSON.stringify({ version: 1, saved: [], trips: [old] }) });
+  const t = createTrips(storage);
+  assert.deepEqual(t.trips(), [old]);
+  assert.equal(t.tally().goTotal, 1);
+  assert.equal(storage.data.has(DAMAGED), false);
+  const to = createTrips(memory());
+  assert.equal(to.restore(t.exportText()).added, 1);
+  assert.deepEqual(to.trips(), [old]);
+});
+
+for (const [name, attempt] of [['opening the page', () => {}], ['reading the trips', t => t.trips()]]) {
+  test(`a failed write while ${name} does not undo another tab's edit`, () => {
+    const storage = memory({ [KEY]: backup([trip()], { saved: [] }) });
+    const set = storage.setItem;
+    if (name === 'opening the page') storage.setItem = fail;
+    const a = createTrips(storage);
+    storage.setItem = fail;
+    attempt(a);
+    assert.equal(a.persistent, false);
+    storage.setItem = set;
+    createTrips(storage).log('a', false);
+    assert.equal(a.trips()[0].caught, false);
+    assert.equal(createTrips(storage).trips()[0].caught, false);
+  });
+}
 
 test('damaged data that cannot be copied aside is left in place', () => {
   const storage = memory({ [KEY]: 'damaged' });
