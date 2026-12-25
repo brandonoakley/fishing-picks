@@ -13,9 +13,10 @@ const decode = (s) => s.replace(/&(amp|lt|gt|quot|nbsp|#\d+|#x[\da-f]+);/gi, (al
 });
 const text = (s = '') => decode(s.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim() || null;
 
-const DATE = /\b(\d\d)\/(\d\d)\/(\d{4})\b/g;
+const DATE = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g;
 function isoDates(s) {
-  return [...s.matchAll(DATE)].map(([, m, d, y]) => ({ m, d, iso: `${y}-${m}-${d}` }))
+  return [...s.matchAll(DATE)]
+    .map(([, m, d, y]) => ({ m, d, iso: `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` }))
     .filter(({ m, d, iso }) => {
       const t = new Date(`${iso}T00:00Z`);
       return t.getUTCMonth() + 1 === +m && t.getUTCDate() === +d;
@@ -23,11 +24,16 @@ function isoDates(s) {
     .map(({ iso }) => iso);
 }
 
+// Only these date a report; a page footer or a date inside a comment must not.
+const updated = (s) => isoDates((s.match(/Last updated on\s+[\d/]+/g) ?? []).join(' ')).sort().at(-1) ?? null;
+
 function comment(raw = '') {
   const s = text(raw) ?? '';
   const body = s.replace(/Last updated on \S+/g, '').replace(/^Comment:/, '').trim();
-  return { comment: /^(N\/A\.?)?$/i.test(body) ? null : body, date: isoDates(s.match(/Last updated on \S+/g)?.join(' ') ?? '').at(-1) ?? null };
+  return { comment: /^(N\/A\.?)?$/i.test(body) ? null : body, date: updated(s) };
 }
+
+const REPORTED = WATERS.filter((w) => w.reported).map((w) => w.code);
 
 export function parseReport(html) {
   const waters = {};
@@ -37,21 +43,34 @@ export function parseReport(html) {
     const [kind, code, block] = parts.slice(i, i + 3);
     if (kind === 'TroutStreamDetails') continue;
     const [head, ...entries] = block.split('FishDetails/');
-    const field = (re) => text(head.match(re)?.[1]);
-    const temp = field(/Water Temperature[^<]*<\/b>([^<]*)/);
+    const labels = new Map([...head.matchAll(/<li[^>]*>\s*<(b|strong)\b[^>]*>([\s\S]*?)<\/\1>([\s\S]*?)<\/li>/g)]
+      .map((m) => [text(m[2]), m[3]]));
+    const temperature = [...labels.keys()].find((label) => label?.startsWith('Water Temperature'));
+    const temp = text(labels.get(temperature));
+    const fish = entries.flatMap((entry) => {
+      const m = entry.match(/^(\w+)"[^>]*>([^<]*)<\/a>\s*-\s*([^<\s][^<]*)/);
+      if (!m) return [];
+      return [{ code: m[1], name: text(m[2]), rating: text(m[3]),
+        ...comment(entry.match(/<span>([\s\S]*?)<\/span>/)?.[1]) }];
+    });
+    // A layout change must fail the run, not overwrite good data with blanks.
+    if (REPORTED.includes(code)) {
+      const problem = !temperature ? 'no Water Temperature label'
+        : !labels.has('Ramp Condition:') ? 'no Ramp Condition label'
+        : [...labels.keys()].some((label) => /\bice\b/i.test(label) && label !== 'Ice Condition:') ? 'unfamiliar ice label'
+        : fish.length !== entries.length ? `${entries.length} fish links but ${fish.length} read`
+        : !fish.length && !block.includes('There are no active fish reports') ? 'no fish and no "no reports" note'
+        : null;
+      if (problem) throw new Error(`${code}: ${problem}`);
+    }
     waters[code] = {
-      name: field(/>([^<]*)<\/a>/)?.replace(/\s*\([^()]*\)$/, '') ?? code,
-      ice: field(/Ice Condition:<\/b>([^<]*)/),
-      ramp: field(/Ramp Condition:<\/b>([^<]*)/),
+      name: text(head.match(/>([^<]*)<\/a>/)?.[1])?.replace(/\s*\([^()]*\)$/, '') ?? code,
+      ice: text(labels.get('Ice Condition:')),
+      ramp: text(labels.get('Ramp Condition:')),
       waterTempF: temp && Number.isFinite(+temp) ? +temp : null,
-      comment: comment(head.match(/Comments:<\/b>([\s\S]*?)<\/li>/)?.[1]).comment,
-      date: isoDates(block).sort().at(-1) ?? null,
-      fish: entries.flatMap((entry) => {
-        const m = entry.match(/^(\w+)"[^>]*>([^<]*)<\/a>\s*-([^<]*)/);
-        if (!m) return [];
-        return [{ code: m[1], name: text(m[2]), rating: text(m[3]),
-          ...comment(entry.match(/<span>([\s\S]*?)<\/span>/)?.[1]) }];
-      }),
+      comment: comment(labels.get('Comments:')).comment,
+      date: updated(block),
+      fish,
     };
   }
   return waters;
@@ -63,12 +82,17 @@ export async function run(fetchFn, outPath) {
     const res = await fetchFn(PAGE + county,
       { headers: { 'User-Agent': 'fishing-picks' }, signal: AbortSignal.timeout(30000) });
     if (res.status !== 200) throw new Error(`County ${county}: HTTP ${res.status}`);
-    Object.assign(waters, parseReport(await res.text()));
+    const found = parseReport(await res.text());
+    // Water codes end in their county number.
+    if (!REPORTED.some((code) => code.endsWith(county) && found[code])) {
+      throw new Error(`County ${county}: found none of its expected waters`);
+    }
+    Object.assign(waters, found);
   }
-  const expected = WATERS.filter((w) => w.reported).map((w) => w.code);
-  const missing = expected.filter((code) => !waters[code]);
-  if (missing.length === expected.length) throw new Error('Found none of the expected waters');
+  const missing = REPORTED.filter((code) => !waters[code]);
   if (missing.length) console.log(`Missing: ${missing.join(', ')}`);
+  const noIce = REPORTED.filter((code) => waters[code] && waters[code].ice === null);
+  if (noIce.length) console.log(`No ice condition: ${noIce.join(', ')}`);
 
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(`${outPath}.tmp`, `${JSON.stringify({ collected: new Date().toISOString(), waters }, null, 2)}\n`);

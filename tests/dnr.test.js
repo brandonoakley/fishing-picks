@@ -27,6 +27,9 @@ test('Johnson page', () => {
   assert.deepEqual(fish.BLC, ['Slow', '2026-12-22']);
   assert.deepEqual(fish.WHC, ['Fair', '2026-12-22']);
   assert.equal(r.MAC52.date, '2026-12-22');
+  assert.deepEqual(r.RIR52.fish.map((f) => [f.code, f.rating, f.date]),
+    [['WAE', 'Fair', '2026-12-16'], ['WHB', 'Fair', '2026-12-16']]);
+  assert.deepEqual(r.COR52.fish, []);
 });
 
 test('h6 species, unsure rating, temperature, blanks and entities', () => {
@@ -49,7 +52,47 @@ test('impossible date counts as none; entities decode once', () => {
 test('only "Last updated on" dates a rating', () => {
   const r = parseReport(headings.replace('Last updated on 12/23/2026', 'Stocked 10/01/2026'));
   assert.equal(r.COR52.fish[1].date, null);
-  assert.equal(r.COR52.date, '2026-10-01');
+  assert.equal(r.COR52.date, null);
+});
+
+test('one-digit month and day are zero-padded', () => {
+  const r = parseReport(headings.replace('12/23/2026', '1/5/2027'));
+  assert.equal(r.COR52.fish[1].date, '2027-01-05');
+  assert.equal(r.COR52.date, '2027-01-05');
+});
+
+test('a footer date does not date the last water', () => {
+  assert.equal(parseReport(`${johnson}<footer>Page built 12/31/2026</footer>`).MAC52.date, '2026-12-22');
+});
+
+test('a missing ice or comment line is not an error', () => {
+  const r = parseReport(headings.replace(/.*Ice Condition.*\n/, '').replace(/.*Comments:.*\n/, ''));
+  assert.equal(r.COR52.ice, null);
+  assert.equal(r.COR52.comment, null);
+});
+
+test('a value wrapped in a tag still parses', () => {
+  const r = parseReport(linn.replace('</b> None', '</b> <span>Not Recommended</span>'));
+  assert.equal(r.RCR57.ice, 'Not Recommended');
+});
+
+for (const [why, html, code] of [
+  ['fish line markup', johnson.replaceAll('</a> - ', '</a></b> - '), 'RIR52'],
+  ['wrapped rating', johnson.replace('</a> - Slow', '</a> - <span>Slow</span>'), 'MAC52'],
+  ['fish link URL', johnson.replaceAll('FishDetails/', 'Species/'), 'RIR52'],
+  ['temperature label', linn.replace('Water Temperature', 'Water Temp'), 'RCR57'],
+  ['ramp label', linn.replace('Ramp Condition:', 'Ramp:'), 'RCR57'],
+  ['ice label', linn.replace('Ice Condition:', 'Ice Conditions:'), 'RCR57'],
+  ['no-reports sentence', linn.replace('There are no active fish reports', 'Nothing yet'), 'PLC57'],
+]) {
+  test(`changed ${why} is an error naming the water`, () => {
+    assert.throws(() => parseReport(html), new RegExp(code));
+  });
+}
+
+test('the layout checks skip waters the app does not report on', () => {
+  const r = parseReport('<a href="/x/LakeDetails/ZZZ99">Other (Linn)</a>');
+  assert.deepEqual(r.ZZZ99.fish, []);
 });
 
 test('no water headings', () => {
@@ -68,7 +111,9 @@ test('saves merged waters, Linn then Johnson, and reports the missing', async (t
   const log = t.mock.method(console, 'log', () => {});
   const { dir, file } = out();
   const urls = [];
-  const pages = serve(linn, '<p></p>');
+  // one water dropped from each county, and no ice line on the remaining Linn water
+  const pages = serve(linn.slice(0, linn.indexOf('LakeDetails/PLC57')).replace(/.*Ice Condition.*\n/, ''),
+    johnson.slice(0, johnson.indexOf('LakeDetails/MAC52')));
   await run((url, options) => {
     urls.push(url);
     assert.equal(options.headers['User-Agent'], 'fishing-picks');
@@ -78,8 +123,9 @@ test('saves merged waters, Linn then Johnson, and reports the missing', async (t
   assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52']);
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   assert.ok(!Number.isNaN(Date.parse(saved.collected)));
-  assert.deepEqual(Object.keys(saved.waters), ['RCR57', 'PLC57']);
-  assert.match(log.mock.calls[0].arguments[0], /MAC52.*COR52.*RIR52/);
+  assert.deepEqual(Object.keys(saved.waters), ['RCR57', 'COR52', 'RIR52']);
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]),
+    ['Missing: MAC52, PLC57', 'No ice condition: RCR57']);
   assert.deepEqual(readdirSync(dir), ['dnr.json']);
 });
 
@@ -87,7 +133,11 @@ for (const [why, fetchFn, message] of [
   ['failed request', async () => { throw new Error('offline'); }, /offline/],
   ['second request failing', (() => { let n = 0; return async () => { if (n++) throw new Error('offline'); return new Response(linn); }; })(), /offline/],
   ['non-200', async () => new Response('refused', { status: 403 }), /403/],
-  ['no expected waters', serve('<p></p>', '<p></p>'), /none of the expected/],
+  ['no expected waters', serve('<p></p>', '<p></p>'), /County 57: found none/],
+  ['only Johnson empty', serve(linn, '<p></p>'), /County 52: found none/],
+  ['only Linn empty', serve('<p></p>', johnson), /County 57: found none/],
+  ['Linn page holding only Johnson waters', serve(johnson, johnson), /County 57: found none/],
+  ['changed fish markup', serve(linn, johnson.replaceAll('</a> - ', '</a></b> - ')), /RIR52/],
 ]) {
   test(`${why} leaves the old file alone`, async () => {
     const { dir, file } = out();
