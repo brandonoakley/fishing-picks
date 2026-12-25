@@ -42,3 +42,9 @@ export function thawed(series, today) {
   // a missing day must not read as open water
   return week.length === 7 && week.every(([, c]) => c > ICE_RISK_C);
 }
+
+export function stayedCold(series, from, to) {
+  const span = [...series].filter(([day]) => day >= from && day <= to);
+  // a missing day must not read as ice
+  return span.length === Math.round((to - from) / DAY) + 1 && span.every(([, c]) => c <= ICE_RISK_C);
+}

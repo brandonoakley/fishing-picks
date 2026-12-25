@@ -218,11 +218,13 @@ These warn or block; they don't change the score. A blocked window is skipped an
 
 "Thawed" below means that value was above 4°C on each of the last 7 days, including today. A status that allows fishing counts as current only if it will be under 14 days old on the day of the window. One that forbids it, including "Fishable" on a river, counts its age from today.
 
+"Cold since the report" means that value was at or below 4°C on every day from the report's date through the day of the window. A day with no value counts as warm. One warm day ends ice picks even if the water turns cold again, because new ice on thawed water is thin.
+
 | Situation | Lakes | Rivers |
 |---|---|---|
-| DNR says "Fishable," current, water 4°C or lower | Ice fishing picks only, with "The app can't tell if ice is safe. Check thickness yourself." | No picks |
-| DNR says "Fishable," current, water above 4°C, not thawed | No picks: "The DNR reported ice, but the water may have warmed since." | Same |
-| DNR says "Fishable," current, water above 4°C, thawed | Treated as no current status | Same |
+| DNR says "Fishable," current, cold since the report | Ice fishing picks only, with "The app can't tell if ice is safe. Check thickness yourself." | No picks |
+| DNR says "Fishable," current, not cold since the report, and either not thawed or 4°C or lower that day | No picks: "The DNR reported ice, but the water may have warmed since." | Same |
+| DNR says "Fishable," current, thawed, water above 4°C that day | Treated as no current status | Same |
 | DNR says "Not Recommended," or an unknown status | No picks, whatever the estimate says | No picks |
 | DNR says "None," current, water 4°C or lower | Open-water picks, with "Ice may be forming. Stay off it." | Same |
 | No status, or an old "Fishable" or "None," water 4°C or lower | No picks | Picks, with "Ice is possible. Stay off it." |
@@ -305,7 +307,7 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 3. Sensor rejection: with Palo missing, a Vinton reading of 8.9°C against an estimate of 1°C is ignored.
 4. DNR reader tests against saved copies of both county pages, including a water with no fish reports, a blank temperature and an unknown rating.
 5. Each failure in "When something fails," simulated.
-6. Every row of the ice table, for a lake and a river, including a status that turns 14 days old during the week.
+6. Every row of the ice table, for a lake and a river, including a status that turns 14 days old during the week, and a thaw followed by a refreeze.
 7. A pick shown on Saturday can still be logged on Sunday with Saturday's score, and copied trips restore exactly.
 8. A real look at the live page at phone size, in bright and dark settings.
 

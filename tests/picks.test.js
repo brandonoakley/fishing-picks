@@ -332,6 +332,38 @@ test('missing air temperatures for the past, today and the coming days give no l
   assert.equal(result.picks.filter(p => p.water.kind === 'lake').length, 0);
   assert.equal(refused(result, 'KEP52'), 'Forecast is missing');
 });
+const WARMED = 'The DNR reported ice, but the water may have warmed since.';
+// Water starts at 1C, passes 4C on the given day only, and is cold again the next.
+const warmOn = day => d => d === day ? 40 : d === day + 1 ? -30 : 1;
+for (const [name, air, iceDays] of [
+  ['cold throughout', () => 1, [0, 1, 2, 3, 4, 5, 6]],
+  ['one warm day between the report and today', warmOn(-2), []],
+  ['one warm day between today and the window', warmOn(3), [0, 1, 2]],
+  ["warm on the report's own date only", warmOn(-5), []],
+  ['warm only on the day before the report', warmOn(-6), [0, 1, 2, 3, 4, 5, 6]],
+  ['a missing day since the report', d => d === -2 ? null : 1, []],
+]) {
+  test(`"Fishable" from 5 days ago, ${name}`, () => {
+    const result = code => build({ weather: airFrom(air), dnr: dnr(code, { ice: 'Fishable', date: '2026-07-10' }) });
+    const lake = result('KEP52'), river = result('RIR52');
+    assert.deepEqual([...new Set(at(lake, 'KEP52').map(p => (p.window.dayStart - TODAY) / D))], iceDays);
+    for (const p of at(lake, 'KEP52')) {
+      assert.deepEqual([p.mode, p.warnings], ['ice', ["The app can't tell if ice is safe. Check thickness yourself."]]);
+    }
+    if (!iceDays.length) assert.equal(refused(lake, 'KEP52'), WARMED);
+    assert.deepEqual(at(river, 'RIR52'), []);
+    assert.equal(refused(river, 'RIR52'), iceDays.length === 7 ? 'The DNR reports ice. No river picks.' : WARMED);
+  });
+}
+test('"Fishable" on thawed water gives open-water picks today, and none on a later day at 4C or colder', () => {
+  for (const code of ['KEP52', 'RIR52']) {
+    const result = build({ weather: airFrom(d => d <= 0 ? 8 : -40), dnr: dnr(code, { ice: 'Fishable', date: '2026-07-10' }) });
+    assert.ok(at(result, code).length);
+    for (const p of at(result, code)) assert.deepEqual([p.window.dayStart, p.mode, p.warnings], [TODAY, 'open', []]);
+    const cold = build({ weather: airFrom(d => d <= 0 ? 8 : -40), dnr: dnr(code, { ice: 'Fishable', date: '2026-07-10' }), now: TODAY + 23.5 * H });
+    assert.equal(refused(cold, code), WARMED);
+  }
+});
 test('a day without an air temperature does not count toward the week above 4C', () => {
   for (const missing of [0, -2, -6]) {
     const result = build({ weather: airFrom(day => day === missing ? null : 6) });
@@ -354,7 +386,7 @@ test('a flood or a DNR ice warning outranks a missing air temperature', () => {
   const flood = { readings: {}, flow: { '05464500': steady(20000) } };
   assert.equal(refused(build({ weather: w, rivers: flood }), 'RCR57'), 'River is very high');
   assert.match(refused(build({ weather: w, dnr: dnr('KEP52', { ice: 'Not Recommended' }) }), 'KEP52'), /ice/);
-  assert.match(refused(build({ weather: w, dnr: dnr('RIR52', { ice: 'Fishable', date: '2026-07-15' }) }), 'RIR52'), /reports ice/);
+  assert.match(refused(build({ weather: w, dnr: dnr('RIR52', { ice: 'Fishable', date: '2026-07-15' }) }), 'RIR52'), /reported ice/);
 });
 test('a river with a level but no 24-hour change warns for 48 hours', () => {
   const cedar = at(build({ rivers: rivers({ flow: { '05464500': [{ time: NOW - H, cfs: 5000 }] } }) }), 'RCR57');

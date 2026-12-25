@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tempSeries, chooseSensor, currentFlow, flowChange, thawed } from '../js/water.js';
+import { tempSeries, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from '../js/water.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
 const H = 3600e3, D = 24 * H;
@@ -85,4 +85,14 @@ test('thawed needs each of the last 7 days, including today, above 4C', () => {
   assert.equal(thawed(days(7).set(today + D, 1), today), true);
   // tomorrow can't stand in for a missing day
   assert.equal(thawed(days(6).set(today + D, 5), today), false);
+});
+test('stayedCold needs a value of 4C or colder on every day of the span', () => {
+  const day = 24 * 3600e3, series = values => new Map(values.flatMap((c, i) => c === null ? [] : [[i * day, c]]));
+  const span = (values, from = 1, to = 4) => stayedCold(series(values), from * day, to * day);
+  assert.equal(span([9, 1, 4, 0, 2, 9]), true);
+  for (let i = 1; i <= 4; i++) for (const c of [4.1, null]) assert.equal(span([1, 1, 1, 1, 1].with(i, c)), false, `${i} ${c}`);
+  assert.equal(span([1, 1], 1, 1), true);
+  assert.equal(stayedCold(series([1, 1]), undefined, day), false);
+  // days are 23 or 25 hours apart at a clock change
+  assert.equal(stayedCold(new Map([[0, 1], [23 / 24 * day, 1], [47 / 24 * day, 1]]), 0, 47 / 24 * day), true);
 });

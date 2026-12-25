@@ -8,10 +8,15 @@ const FORMING = 'Ice may be forming. Stay off it.';
 const POSSIBLE = 'Ice is possible. Stay off it.';
 const WARMED = 'The DNR reported ice, but the water may have warmed since.';
 
-// kind, status, age today, c, thawed, allow, mode, note, days ahead
+// kind, status, age today, c, thawed, allow, mode, note, days ahead, cold every day since the report
 const ICE = [
   ['lake', 'Fishable', 3, 1, false, true, 'ice', CHECK],
   ['river', 'Fishable', 3, 1, false, false],
+  // a thaw since the report rules out ice picks, even once the water is cold again
+  ['lake', 'Fishable', 3, 1, false, false, 'open', WARMED, 0, false],
+  ['river', 'Fishable', 3, 1, false, false, 'open', WARMED, 0, false],
+  ['lake', 'Fishable', 3, 1, true, false, 'open', WARMED, 2, false],
+  ['river', 'Fishable', 3, 1, true, false, 'open', WARMED, 2, false],
   // "Fishable" on water above 4C: refused, unless the estimate has been above 4C for a week
   ['lake', 'Fishable', 3, 4, false, true, 'ice', CHECK],
   ['river', 'Fishable', 3, 4, false, false],
@@ -80,9 +85,9 @@ const assertRefused = r => {
   assert.doesNotMatch(r.note, /\bsafe\b/i);
 };
 
-for (const [kind, status, ageDays, c, thawed, allow, mode, note, ahead = 0] of ICE) {
-  test(`ice: ${kind} ${JSON.stringify(status)} age ${ageDays}+${ahead} at ${c}C thawed ${thawed}`, () => {
-    const r = iceRule({ kind, status, ageDays, ageOnDay: ageDays === null ? null : ageDays + ahead, c, thawed });
+for (const [kind, status, ageDays, c, thawed, allow, mode, note, ahead = 0, stayedCold = c <= 4] of ICE) {
+  test(`ice: ${kind} ${JSON.stringify(status)} age ${ageDays}+${ahead} at ${c}C thawed ${thawed} cold since ${stayedCold}`, () => {
+    const r = iceRule({ kind, status, ageDays, ageOnDay: ageDays === null ? null : ageDays + ahead, c, thawed, stayedCold });
     if (mode) assert.deepEqual(r, { allow, mode, note });
     else assertRefused(r);
   });
@@ -92,9 +97,10 @@ for (const c of [null, undefined, NaN, Infinity]) {
   test(`ice: water temperature ${c} refuses and says it is unknown`, () => {
     for (const kind of ['lake', 'river']) {
       for (const [status, ageDays] of [[null, null], ['None', 3], ['Fishable', 3]]) {
-        const r = iceRule({ kind, status, ageDays, ageOnDay: ageDays, c, thawed: true });
+        const r = iceRule({ kind, status, ageDays, ageOnDay: ageDays, c, thawed: true, stayedCold: false });
         assertRefused(r);
-        if (kind === 'lake' || status !== 'Fishable') assert.match(r.note, /temperature is unknown/i);
+        if (status !== 'Fishable') assert.match(r.note, /temperature is unknown/i);
+        else if (c !== Infinity) assert.equal(r.note, WARMED); // a day with no value counts as warm
       }
     }
   });

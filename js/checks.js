@@ -9,19 +9,21 @@ const isCurrent = age => Number.isFinite(age) && age >= 0 && age < 14;
 export const isBoatOnly = water => water.boat && !water.shore;
 
 // ageDays is the status's age today, ageOnDay its age on the day of the window.
-export function iceRule({ kind, status, ageDays, ageOnDay, c, thawed }) {
+// stayedCold: at or below ICE_RISK_C every day from the report through that day.
+export function iceRule({ kind, status, ageDays, ageOnDay, c, thawed, stayedCold }) {
   const text = (status ?? '').trim().toLowerCase();
   if (!['', 'none', 'fishable'].includes(text)) return refuse('The DNR ice status does not allow picks.');
   const river = kind === 'river', fishable = text === 'fishable', warm = c > ICE_RISK_C;
   // A status that allows picks must last until the day. "Fishable" forbids river picks, so there only its age today counts.
   const lasts = isCurrent(ageDays) && ((fishable && river) || isCurrent(ageOnDay));
   const current = lasts && !(fishable && warm && thawed === true) ? text : '';
-  if (current === 'fishable' && river && !warm) return refuse('The DNR reports ice. No river picks.');
-  if (!Number.isFinite(c)) return { ...refuse('Water temperature is unknown.'), unknown: true };
   if (current === 'fishable') {
-    if (warm) return refuse('The DNR reported ice, but the water may have warmed since.');
+    // New ice on water that thawed is thin, so cold again isn't enough.
+    if (!stayedCold) return refuse('The DNR reported ice, but the water may have warmed since.');
+    if (river) return refuse('The DNR reports ice. No river picks.');
     return { allow: true, mode: 'ice', note: "The app can't tell if ice is safe. Check thickness yourself." };
   }
+  if (!Number.isFinite(c)) return { ...refuse('Water temperature is unknown.'), unknown: true };
   if (current === 'none') return open(warm ? null : 'Ice may be forming. Stay off it.');
   if (!warm) {
     return river ? open('Ice is possible. Stay off it.')

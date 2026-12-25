@@ -1,6 +1,6 @@
 import { SPECIES, WATERS, lureFor } from './data.js';
 import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, worthIt, confidence } from './score.js';
-import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed } from './water.js';
+import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from './water.js';
 import { iceRule, isBoatOnly, windowChecks } from './checks.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -11,6 +11,7 @@ const central = new Intl.DateTimeFormat('sv', { timeZone: 'America/Chicago' });
 const dateOf = time => central.format(time);
 // Noon, because a forecast day can start at 11 pm the night before near a clock change.
 const dayDate = start => dateOf(start + 12 * HOUR);
+const startOf = (date, air) => air.find(a => dayDate(a.start) === date)?.start;
 
 // Whole days, or null for a missing, unreadable or future date.
 function ageOf(date, now) {
@@ -24,7 +25,7 @@ const NO_ICE_C = 12;
 function dnrReading(entry, air, now) {
   const age = ageOf(entry?.date, now);
   if (!Number.isFinite(entry?.waterTempF) || age === null || age >= 7) return null;
-  return { start: air.find(a => dayDate(a.start) === entry.date)?.start, c: (entry.waterTempF - 32) * 5 / 9 };
+  return { start: startOf(entry.date, air), c: (entry.waterTempF - 32) * 5 / 9 };
 }
 
 function waterTemps(water, entry, air, today, rivers, now) {
@@ -99,7 +100,7 @@ function mostFrequent(reasons) {
 
 export function buildPicks({ weather, rivers, dnr, now }) {
   const { days, air, hours } = weather ?? { days: [], air: [], hours: [] };
-  const today = air.find(a => dayDate(a.start) === dateOf(now))?.start;
+  const today = startOf(dateOf(now), air);
   const windows = windowsFor(days, now).map(window => {
     // Gusts and storms are stamped at the end of the hour they cover, so the entry closing the last hour counts too.
     const inside = hours.filter(h => h.time < window.end + HOUR && h.time > window.start - HOUR);
@@ -128,12 +129,14 @@ export function buildPicks({ weather, rivers, dnr, now }) {
     const cfs = currentFlow(flow, now)?.cfs ?? null;
     const changePct = flowChange(flow, now);
     const iceFacts = { kind: water.kind, status: entry?.ice, ageDays: ageOf(entry?.date, now), thawed: thawed(iceTemps, today) };
+    const reportDay = startOf(entry?.date, air);
     const refusals = [];
     let allowed = false;
 
     for (const { window, hours, checked, hoursAhead } of windows) {
       const c = series.get(window.dayStart);
-      const ice = iceRule({ ...iceFacts, ageOnDay: ageOf(entry?.date, window.start), c: iceTemps.get(window.dayStart) });
+      const ice = iceRule({ ...iceFacts, ageOnDay: ageOf(entry?.date, window.start), c: iceTemps.get(window.dayStart),
+        stayedCold: stayedCold(iceTemps, reportDay, window.dayStart) });
       const onIce = ice.mode === 'ice';
       const checks = windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp: onIce ? null : entry?.ramp });
       // Known dangers come first, so a missing forecast can't hide one.
