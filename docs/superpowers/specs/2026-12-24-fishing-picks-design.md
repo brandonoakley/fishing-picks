@@ -1,0 +1,288 @@
+# Cedar Rapids fishing picks: design
+
+Date: 2026-12-24. Status: approved 2026-12-24, including public hosting on GitHub.
+
+**(D)** marks what the owner decided. Everything else is a proposal they can change.
+
+## Why
+
+The owner makes too many wasted trips, and they were wasted because nothing was biting **(D)**. The app answers: *which fish is likely to be feeding, where, and in which hours, over the next week?*
+
+It should improve the odds. It cannot promise a bite, and must never read as if it does.
+
+## Goals
+
+1. Rank where and when to go. This is the main job **(D)**.
+2. Recommend whatever is most likely biting, with an optional species filter **(D)**.
+3. Give a lure with each pick, as a secondary detail **(D)**.
+4. Base picks on published fish science, weather and river conditions **(D)**.
+5. Let Iowa DNR fishing reports adjust the scores **(D)**.
+6. Say "nothing's worth the drive" when that's true.
+7. Record trips, so the owner can see whether the picks work.
+
+**Success:** after 10 or more logged trips, "Go" picks produce fish clearly more often than the owner's trips did before.
+
+## Not in this version
+
+- Alerts **(D)**.
+- Accounts, sharing, or multiple users.
+- Detailed water safety; checks stay basic **(D)**.
+- Scores that retune themselves from the trip log.
+- Fishing regulations beyond a link to the DNR's rules.
+- Moon and barometric pressure (see "The science").
+
+## What would make it a failure
+
+- Always naming a winner, even on a bad day.
+- Hiding that a number is estimated, old or missing.
+- Suggesting that ice is safe.
+- Breaking silently when a data source changes.
+
+## Approaches considered
+
+| Approach | Trade-off |
+|---|---|
+| **Phone web page plus a daily helper: chosen (D)** | Can use DNR reports in the scores. One extra part to maintain. |
+| Phone web page only | Simplest, but can't read DNR reports, so it may recommend a fish local anglers report as slow. |
+| iPhone app | Could send alerts, but is the most work, is iPhone-only, and generally needs a paid Apple developer account. |
+
+## What the owner sees
+
+One page, designed for a phone, readable outdoors in sunlight. Example only; the numbers are made up:
+
+```
+ FISHING PICKS            Cedar Rapids
+ [Any fish v] [Shore + boat v]
+ [Any day v]
+ --------------------------------------
+ GO      Lake Macbride - Crappie
+         Sat, 6:10-9:10 pm        81
+         Water about 68F (estimated)
+         + Water in crappie's best range
+         + Dusk is a feeding peak
+         + DNR report 3 days ago: Good
+         Also good: Sun dusk (79)
+         Try: small jig and minnow under
+         a bobber, near brush piles
+         Confidence: medium
+         [Caught fish]  [Nothing]
+ --------------------------------------
+ MAYBE   Cedar River - Channel catfish
+         Fri, 9:10 pm-midnight    58
+ --------------------------------------
+ More picks (6)      My trips (4)
+
+ Weather 10 min ago | Rivers 20 min ago
+ DNR reports: collected today
+```
+
+- **Best picks first:** at most five, one per water and species, each showing its best time and up to two others within 5 points of it. Conditions change slowly, so several days often score alike. "More picks" shows the rest.
+- **Nothing scores 45 or more:** the page leads with "Nothing's worth the drive this week," then shows the best of a poor set, labeled as such.
+- **Labels:** Go is 65 or more, Maybe is 45-64, Stay home is under 45. The score is a ranking, not a percent chance, and the page says so.
+- **Reasons:** each pick shows the two or three things that moved its score most, good or bad.
+- **Filters:** species, shore or boat, and when you can go (any day, weekends, or evenings and weekends). The page remembers the choices.
+- Labels use words as well as color. Text is large, and buttons are easy to tap.
+
+## Waters
+
+All are roughly within 45 minutes of Cedar Rapids. Species come from the DNR's page for each water. Abundance is how common the fish is there: strong 1.0, moderate 0.85, low or unknown 0.65.
+
+| Water (DNR code) | Scored species and abundance | Access | DNR reports |
+|---|---|---|---|
+| Lake Macbride (MAC52) | crappie 1.0, walleye 1.0, largemouth 0.85, bluegill 0.65, catfish 0.65 | shore, boat | yes |
+| Pleasant Creek Lake (PLC57) | walleye 1.0, largemouth 1.0, bluegill 0.85, crappie 0.85, catfish 0.85 | shore, boat | yes |
+| Coralville Reservoir (COR52) | catfish 1.0, largemouth 0.85, crappie 0.65, bluegill 0.65, walleye 0.65 | boat | yes |
+| Cedar River, La Porte City to Cedar Rapids (RCR57) | catfish 0.85, walleye 0.85, largemouth 0.65, bluegill 0.65 | shore | yes |
+| Iowa River below Coralville Dam (RIR52) | walleye 0.85, catfish 0.65 | shore | yes |
+| Kent Park Lake (KEP52) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65 | shore, boat | no |
+| Prairie Park Fishery (PPF57) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65, walleye 0.65 | shore, boat | no |
+| Rodgers Park Lake (ROG06) | crappie, bluegill, largemouth, catfish: all 0.65 | shore, boat | no |
+| Terry Trueblood Lake (SAL52) | crappie, bluegill, largemouth, catfish, walleye: all 0.65 | shore, boat | no |
+| Cedar Lake (CEL57) | catfish, largemouth, bluegill, crappie: all 0.65 | shore | no |
+| Seminole Valley Park Lakes (SVP57) | crappie, bluegill, largemouth, catfish: all 0.65 | shore | no |
+| Mount Vernon Quarry (MVQ57) | bluegill, largemouth, catfish: all 0.65 | shore | no |
+
+Abundance is a judgment from DNR summaries. The Macbride, Pleasant Creek and Coralville summaries are from September 2026; Kent Park and Prairie Park are from 2019. Waters with no summary use 0.65. River abundance is the weakest, since the DNR has no species page for the rivers.
+
+**Other fish.** When a DNR report mentions a species the app doesn't score, such as wiper, white bass or musky, the water shows "DNR also reports: wiper, Fair." These don't get a score because we have no feeding data good enough to support one.
+
+The Wapsipinicon has a live gauge, but we found no DNR species list for it, so it's left out for now.
+
+## How the score works
+
+Every combination of water, species and time window over the next 7 days gets a score from 0 to 100:
+
+```
+science = 100 x temperature x light x abundance x river adjustment   (max 100)
+score   = science x (1 - w)  +  report x light x w
+w       = 0.5 x (1 - report age in days / 21), never below 0
+```
+
+With no DNR report for that water and species, `w` is 0 and the science score stands alone.
+
+### Temperature
+
+Straight-line interpolation between these points (water in °C, then factor):
+
+| Species | Points |
+|---|---|
+| Walleye | 0: .40, 12: .70, 20: 1, 24: 1, 29: .20 |
+| Channel catfish | 0: .05, 4.4: .15, 10: .30, 18: .60, 21: .80, 26: 1, 29: 1, 33.5: .10 |
+| Largemouth bass | 0: .15, 10: .35, 13: .70, 24: 1, 27: 1, 30: .70, 36: 0 |
+| Crappie, black and white | 0: .40, 11: .60, 13: .80, 22: 1, 25: 1, 30: .30 |
+| Bluegill | 0: .35, 10: .50, 20: .85, 24: 1, 27: 1, 30: .50, 35: 0 |
+
+The best ranges come from research. **The cold-water values are judgment.** Studies measure growth, which stops in cold water, but walleye, crappie and bluegill are still caught through the ice.
+
+### Light
+
+| Species | Dawn | Day | Dusk | Night |
+|---|---|---|---|---|
+| Walleye | .72 | .55 | 1 | .85 |
+| Channel catfish | .70 | .50 | .90 | 1 |
+| Largemouth bass | 1 | .75 | 1 | .60 |
+| Crappie | .80 | .70 | 1 | .70 |
+| Bluegill | 1 | .80 | .85 | .40 |
+
+- **Dawn** is 1 hour before sunrise to 2 hours after. **Dusk** is 2 hours before sunset to 1 hour after. **Day** is between them. **Night** is the end of dusk to midnight.
+- **Clouds** raise the Day value for walleye and bass by up to .15, in proportion to cloud cover.
+- **Day is split in two** at midpoint, morning and afternoon, so one storm or cloudy spell doesn't decide the whole day.
+- Windows already over are not shown as picks. They move to "How did it go?" (see Trip log).
+
+### River adjustment
+
+Applies to the two rivers only, using the change in flow over the last 24 hours:
+
+- Catfish: x1.1 when flow is up 5-25%, x0.9 when it's down more than 5%.
+- Every species: x0.7 when flow is up more than 25%.
+
+It applies to windows in the next 48 hours, because we have no flow forecast.
+
+### DNR reports
+
+Ratings become: Excellent 95, Good 80, Fair 55, Slow 25. "Status Unsure," a rating we don't recognize, or a rating with no date doesn't affect the score. Black and white crappie share one score, using the newer report; if they have the same date, the average.
+
+### Confidence
+
+Starts at high and drops one step for each of these, to a minimum of low:
+
+- Water temperature is estimated, not measured.
+- There's no DNR report for that species and water within 21 days.
+- The window is more than 3 days away.
+
+## Water temperature
+
+- **Cedar River:** use the USGS sensor at Palo (05464420), then Vinton (05464315).
+- **Everything else:** estimate from past air temperature with a running average: `water = water + (that day's average air - water) / days`, starting 60 days back, with a floor of 0.5°C. Use 7 days for rivers and lakes up to 20 feet deep or of unknown depth, and 14 for deeper lakes (Macbride, Pleasant Creek, Prairie Park).
+- **Coming days:** run the same average forward with the forecast. For the Cedar, start it from today's sensor reading.
+- **DNR reading:** if a DNR report from the last 7 days gives a water temperature, start from that instead.
+- **Reject a sensor reading** if it's older than 6 hours, is blank or the "no data" value -999999, or is more than 4°C from the estimate.
+
+**Tested on real data, November 2025 to December 2026.** A 7-day average was off by an average of 0.6°C (1°F) at Palo over 53 days, and 1.7°C (3°F) at Vinton over 267 days. The rejection rule matters: on December 24 Vinton read 8.9°C while Palo read 1.2°C. **The lake estimates have not been tested**, because no local lake has a sensor.
+
+## Basic checks
+
+These warn or block; they don't change the score. A blocked window is skipped and that water's next best window is used. If all of a water's windows are blocked, it's listed under "Not recommended" with the reason.
+
+| Check | What happens |
+|---|---|
+| River flow above its 10-year 90th percentile: 15,100 cfs on the Cedar at Cedar Rapids, 6,100 cfs on the Iowa below the dam | Blocked for the next 48 hours: "River is very high." Later days show "Very high now, check again before you go." |
+| Flow up more than 25% in 24 hours | Warning: "Rising fast" |
+| Thunderstorms forecast in any hour of the window | Blocked: "Lightning risk" |
+| Gusts of 30 mph or more | Warning; blocked for boat-only waters |
+| Wind chill below 0°F | Warning |
+| DNR says ramp is closed or not recommended | Treated as shore-only |
+
+**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date.
+
+| Situation | Lakes | Rivers |
+|---|---|---|
+| DNR says "Fishable," under 14 days old | Ice fishing picks only, with "The app can't tell if ice is safe. Check thickness yourself." | No picks |
+| DNR says "Not Recommended," or an unknown status | No picks, whatever the estimate says | No picks |
+| DNR says "None," under 14 days old, water 2°C or lower | Open-water picks, with "Ice may be forming. Stay off it." | Same |
+| No status, or an old "Fishable" or "None," water 2°C or lower | No picks | Picks, with "Ice is possible. Stay off it." |
+| No current status, spring thaw | No picks until the estimate has stayed above 4°C for 7 days | Normal |
+
+This means the seven lakes without DNR reports drop out in deep winter. That's deliberate: we'd be guessing about ice. The page says so.
+
+## Lures
+
+Chosen by species and water temperature. If a DNR comment for that water and species is under 21 days old, show it first, credited and dated.
+
+| Species | Below 10°C (50°F) | 10-20°C (50-68°F) | Above 20°C (68°F) |
+|---|---|---|---|
+| Walleye | Jig with a minnow, slow near bottom | Jig with a minnow or soft plastic | Crankbait, or a nightcrawler rig |
+| Channel catfish | Cut bait in deep holes | Cut bait or dead minnows | Prepared bait or cut bait |
+| Largemouth bass | Jerkbait with long pauses | Spinnerbait or jerkbait | Soft plastic worm; topwater at dawn and dusk |
+| Crappie | Small jig with a minnow, slow | Small jig or minnow under a bobber, near brush | Small jig, deeper, around brush |
+| Bluegill | Tiny jig with a waxworm | Small jig or worm under a bobber | Worm under a bobber, or a small surface fly |
+
+These are common practice, not research. The builder should check them against the DNR's species pages.
+
+## Trip log
+
+- **The page saves each pick it shows**, with its score and label at the time, so results are judged against what it really said. Unlogged ones are dropped after 14 days.
+- **"How did it go?"** sits at the top when a saved pick's window has started, for 3 days. One tap on "Caught fish" or "Nothing" logs it, and it can be undone. Picks not logged are ignored, not counted as failures.
+- **"Add a trip"** records trips that weren't picks: date, water, species, result.
+- **Starting point:** the first visit asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
+- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 5 of 7. Before the app: about 3 of 10."
+- **Storage:** trips stay only on the phone, and phones can clear website data. The page suggests adding it to the home screen before the first trip is logged. "Copy my trips" exports them as text, and "Restore" reads that text back in.
+
+## How it's built
+
+These are builder-facing calls, made on the owner's behalf:
+
+- **Page:** plain HTML, CSS and JavaScript, with no framework. It reads weather and rivers live each time it opens.
+- **Weather:** Open-Meteo only, replacing the National Weather Service source discussed earlier. One request covers past and forecast temperature, cloud, wind, storms, sunrise and sunset, with no key. It's free for non-commercial use.
+- **Rivers:** the new USGS service, `api.waterdata.usgs.gov`. The older `waterservices.usgs.gov` closes on February 22, 2027, so don't use it. Flow comes from 05464500 (Cedar) and 05453520 (Iowa). Palo returns more than one temperature series, and one is blank and out of date, so take the newest reading that has a value.
+- **Daily helper:** a scheduled GitHub Actions job runs one script each morning. It requests the DNR's Linn and Johnson county report pages, pulls out ratings, dates, comments, ice and ramp conditions, and saves one data file beside the page.
+- **Hosting:** GitHub Pages, which is free. Free hosting needs a public repository, so the page, code and collected DNR reports would all be public. Trips are never sent there, and nothing personal goes in the repository.
+
+The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57` (Linn) and `County=52` (Johnson). Each water is a heading linking to `LakeDetails/<code>` or, for rivers, `RiverStreamDetails/<code>`. Each species is a line such as "Black Crappie - Slow" followed by a comment that usually ends "Last updated on 12/22/2026".
+
+**Test first:** whether the DNR site accepts requests from GitHub's servers. We've only tried it from the owner's computer. If it's refused, stop and come back to the owner; don't work around it.
+
+**DNR permission.** We found no posted rule against collecting these reports, and no clear permission. The helper makes two requests a day and the page credits and links to the DNR. The owner may want to email the DNR before relying on it.
+
+### When something fails
+
+| Problem | What the page does |
+|---|---|
+| DNR page changes or is down | Helper keeps the last good file and the job is marked failed. Old reports fade out by age. The page says "DNR reports: last collected [date]." |
+| River data missing | Rivers use estimated temperature, no flow adjustment, and "River level unknown, check before you go." |
+| Weather missing | No picks. Shows the error and a retry button. |
+
+## The science
+
+| Finding | Source | Used for |
+|---|---|---|
+| Predicted walleye trip success was .47 at dusk, .34 at dawn, .26 by day. Darker days did better. Night wasn't covered. | [Escanaba Lake study, 2003-2015](https://doi.org/10.1371/journal.pone.0257882) | Walleye light, cloud |
+| Pressure trend and rain were tested, and neither was highly weighted in any analysis. | Same study | Leaving out pressure |
+| Moon position was linked to more successful trips, but not to a higher catch rate on successful ones. One northern Wisconsin lake. | Same study | Leaving out moon |
+| Best growth: walleye 20-24°C, none below 12. | [Federal habitat report](https://www.arlis.org/docs/vol1/AK_Heritage/FWS/OBS/82/FWS-OBS-82-10-56.pdf) | Temperature |
+| Best growth: catfish 26-29°C, poor below 21, none below 18. Adults move to feed at night. | [Federal habitat report](https://pubs.usgs.gov/publication/fwsobs82_10_2) | Temperature, light |
+| Best growth: largemouth 24-30°C, very little below 15. | [Federal habitat report](https://www.usgs.gov/publications/habitat-suitability-index-models-largemouth-bass) | Temperature |
+| Best growth: young black crappie 22-25°C, none below 11 or above 30. | [Federal habitat report](https://pubs.usgs.gov/publication/fwsobs82_10_6) | Temperature |
+| Best growth: bluegill near 27°C, none below 10 or above 30. | [Federal habitat report](https://pubs.usgs.gov/publication/fwsobs82_10_8) | Temperature |
+| Bass feed much less below 50°F, feed actively in the shallows at 55-62°F, and avoid water above 80°F. | [Iowa DNR](https://iowadnr.gov/things-do/fishing/iowa-fish-species/largemouth-bass) | Temperature |
+| Catfish feeding picks up above 40°F. Rising water helps, falling water hurts. | [Iowa DNR](https://iowadnr.gov/things-do/fishing/iowa-fish-species/channel-catfish) | Temperature, river |
+| Catfish feed actively from sundown to about midnight at 50-94°F. | [Florida Museum](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/ictalurus-punctatus) | Light |
+| Crappie feeding peaks in the evening. | [Wisconsin DNR](https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/Species_crappie.pdf) | Light |
+| Bluegill catch in nets was highest around dawn. Read as a search summary only. | [Shoup and others, 2004](https://agriculture.okstate.edu/departments-programs/natural-resource/research/natural-resource-labs/shoup-fisheries-management-and-fisheries-ecology-lab/site-file/documents/publications/shoup-et-al-2004.pdf) | Light |
+
+**Weakest parts:** bass light values, all cold-water values, abundance, and the weight given to DNR reports. They're reasonable starting points, not findings. The page should link to a short "How this works" section that says so.
+
+## Checks before it's called done
+
+1. Score tests: each species at known temperatures and windows; the report blend at 0, 10 and 21 days old; no result outside 0-100.
+2. Season check for a moderate-abundance water with no report. At 25°C, catfish at night is Go and at midday isn't. At 1°C, every species is Stay home.
+3. Sensor rejection: with Palo missing, a Vinton reading of 8.9°C against an estimate of 1°C is ignored.
+4. DNR reader tests against saved copies of both county pages, including a water with no fish reports, a blank temperature and an unknown rating.
+5. Each failure in "When something fails," simulated.
+6. Every row of the ice table, for a lake and a river.
+7. A pick shown on Saturday can still be logged on Sunday with Saturday's score, and copied trips restore exactly.
+8. A real look at the live page at phone size, in bright and dark settings.
+
+## Left to the builder
+
+File layout, visual style within the rules above, exact wording of reasons, the script's language, and the helper's run time.
