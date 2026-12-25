@@ -1,5 +1,5 @@
 {
-  "collected": "2026-12-25T03:03:31.466Z",
+  "collected": "2026-12-25T03:10:41.532Z",
   "waters": {
     "RCR57": {
       "name": "Cedar River (La Porte City to Cedar Rapids)",
@@ -112,6 +112,23 @@
           "rating": "Fair",
           "comment": "Use a jig tipped with a soft plastic or minnow.",
           "date": "2026-12-16"
+        }
+      ]
+    },
+    "RMR28": {
+      "name": "Maquoketa River (above Monticello)",
+      "ice": "None",
+      "ramp": "Not applicable",
+      "waterTempF": null,
+      "comment": "Water levels on the Maquoketa River continue to drop with the recent streak of nice weather. Recent fisheries surveys revealed good to excellent walleye and smallmouth bass populations within Delaware County.",
+      "date": "2026-12-23",
+      "fish": [
+        {
+          "code": "WAE",
+          "name": "Walleye",
+          "rating": "Status Unsure",
+          "comment": "Cast and retrieve jigs and plastics tipped with or without a minnow. Crankbaits work well this time of year.",
+          "date": "2026-12-23"
         }
       ]
     }
