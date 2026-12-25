@@ -51,6 +51,13 @@ test('sorts by time and drops blank, non-numeric and negative values', async () 
   assert.deepEqual(rivers.flow['05464500'].map(r => r.cfs), [5190, 5290, 5320, 5850, 6010, 6050]);
   assert.deepEqual(rivers.readings['05464420'].map(r => r.c), [1, 2]);
 });
+test('a water sensor just below freezing reads 0, and below -5 is missing', async () => {
+  const c = async value => (await load({ latest: { features: [reading('05464420', value)] } }))
+    .rivers.readings['05464420'].map(r => r.c);
+  for (const value of ['-0.1', '-5', '0', '-0.0']) assert.ok(Object.is((await c(value))[0], 0), value);
+  for (const value of ['-5.1', '-999999']) assert.deepEqual(await c(value), [], value);
+  assert.deepEqual(await c('0.1'), [.1]);
+});
 test('missing forecast values stay missing instead of becoming zero', async () => {
   const w = fixture('weather');
   w.daily.temperature_2m_mean[0] = null;
@@ -60,6 +67,27 @@ test('missing forecast values stay missing instead of becoming zero', async () =
   assert.equal(weather.air[0].c, null);
   assert.equal(weather.hours[0].cloud, null);
   assert.equal(weather.hours[1].code, undefined);
+});
+test('today or any later day missing from the forecast is an error', async () => {
+  const drop = (from, count) => {
+    const w = fixture('weather');
+    for (const list of Object.values(w.daily)) list.splice(from, count);
+    return w;
+  };
+  const noTime = fixture('weather');
+  noTime.daily.time[5] = null;
+  // Just before midnight the forecast can hold a ninth day, so counting to 8 isn't enough
+  const spareDay = drop(6, 1);
+  for (const list of Object.values(spareDay.daily)) list.push(list.at(-1) + 86400);
+  for (const [name, w] of Object.entries({ empty: drop(0, 11), today: drop(3, 1), middle: drop(6, 1), last: drop(10, 1),
+    'only the past': drop(3, 8), 'blank time': noTime,
+    'middle, with a spare day': spareDay })) {
+    const { weather, errors } = await load({ weather: w });
+    assert.equal(weather, null, name);
+    assert.ok(errors.weather, name);
+  }
+  const { errors } = await load({ weather: drop(0, 3) });
+  assert.deepEqual(errors, {});
 });
 test('a forecast without sun times is an error, not windows at the wrong time', async () => {
   const w = fixture('weather');
@@ -76,17 +104,22 @@ const FAILURES = {
   'a rejected request': () => { throw new TypeError('Failed to fetch'); },
   'a rejection without an error': () => Promise.reject(),
 };
+const MESSAGES = {
+  weather: 'Weather data could not be read.', rivers: 'River data could not be read.', dnr: 'DNR reports could not be read.',
+};
 for (const [name, fail] of Object.entries(FAILURES)) {
   test(`${name} sets only that source's error`, async () => {
     for (const source of ['weather', 'dnr']) {
       const got = await load({ [source]: fail });
       assert.deepEqual(Object.keys(got.errors), [source]);
-      assert.equal(typeof got.errors[source], 'string');
+      assert.equal(got.errors[source].message, MESSAGES[source]);
+      assert.ok('cause' in got.errors[source]);
       assert.equal(got[source], null);
       assert.equal(got.rivers.flow['05464500'].length, 6);
     }
     const noFlow = await load({ cedar: fail });
     assert.deepEqual(Object.keys(noFlow.errors), ['rivers']);
+    assert.equal(noFlow.errors.rivers.message, MESSAGES.rivers);
     assert.equal(noFlow.rivers.readings['05464420'][0].c, 1);
     assert.deepEqual(noFlow.rivers.flow, { '05453520': [] });
     const noTemps = await load({ latest: fail });
@@ -95,6 +128,10 @@ for (const [name, fail] of Object.entries(FAILURES)) {
     assert.equal(noTemps.rivers.flow['05464500'].length, 6);
   });
 }
+test('an error keeps what went wrong as its cause', async () => {
+  const { errors } = await load({ weather: FAILURES['a 404'] });
+  assert.equal(errors.weather.cause.message, 'HTTP 404');
+});
 test('asks for the right data, with a 20-second limit on every request', async t => {
   const timeout = t.mock.method(AbortSignal, 'timeout');
   const { fetchFn, calls } = stub();

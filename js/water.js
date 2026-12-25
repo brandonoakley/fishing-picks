@@ -2,6 +2,9 @@ import { ICE_RISK_C } from './data.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 
+// How far a reported temperature may be from the estimate before we doubt it.
+export const MAX_GAP_C = 4;
+
 export function tempSeries(air, tau, anchor) {
   const series = new Map();
   let w;
@@ -15,16 +18,22 @@ export function tempSeries(air, tau, anchor) {
 
 export function chooseSensor(readings, estimate, now) {
   const good = readings.find(r =>
-    Number.isFinite(r.c) && now - r.time <= 6 * HOUR && Math.abs(r.c - estimate) <= 4);
+    Number.isFinite(r.c) && now - r.time <= 6 * HOUR && Math.abs(r.c - estimate) <= MAX_GAP_C);
   return good ? { c: good.c, site: good.site } : null;
 }
 
+const validFlow = series => series.filter(r => Number.isFinite(r.cfs) && r.cfs >= 0);
+
+export function currentFlow(series, now) {
+  const newest = validFlow(series).at(-1);
+  return newest && now - newest.time < 6 * HOUR ? newest : null;
+}
+
 export function flowChange(series, now) {
-  const valid = series.filter(r => Number.isFinite(r.cfs) && r.cfs >= 0);
-  const newest = valid.at(-1);
-  if (!newest || now - newest.time >= 6 * HOUR) return null;
+  const newest = currentFlow(series, now);
+  if (!newest) return null;
   const gap = r => Math.abs(newest.time - 24 * HOUR - r.time);
-  const earlier = valid.filter(r => gap(r) <= 3 * HOUR).sort((a, b) => gap(a) - gap(b))[0];
+  const earlier = validFlow(series).filter(r => gap(r) <= 3 * HOUR).sort((a, b) => gap(a) - gap(b))[0];
   return earlier?.cfs ? (newest.cfs - earlier.cfs) / earlier.cfs * 100 : null;
 }
 

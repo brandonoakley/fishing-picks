@@ -175,8 +175,9 @@ Starts at high and drops one step for each of these, to a minimum of low:
 - **Cedar River:** use the USGS sensor at Palo (05464420), then Vinton (05464315).
 - **Everything else:** estimate from past air temperature with a running average: `water = water + (that day's average air - water) / days`, starting 60 days back, with a floor of 0.5°C. Use 7 days for rivers and lakes up to 20 feet deep or of unknown depth, and 14 for deeper lakes (Macbride, Pleasant Creek, Prairie Park).
 - **Coming days:** run the same average forward with the forecast. For the Cedar, start it from today's sensor reading.
-- **DNR reading:** if a DNR report from the last 7 days gives a water temperature, start from that instead.
-- **Reject a sensor reading** if it's older than 6 hours, is blank or the "no data" value -999999, or is more than 4°C from the estimate.
+- **DNR reading:** if a DNR report from the last 7 days gives a water temperature, start from that instead, unless it's more than 4°C from the estimate for its date.
+- **Reject a sensor reading** if it's older than 6 hours, is blank or below -5°C (such as the "no data" value -999999), or is more than 4°C from the estimate. A reading from -5 to 0°C counts as 0, because sensors in icy water can read slightly low.
+- **Missing air temperature:** a day with no air temperature and no reading of its own gets no picks: "Forecast is missing."
 
 **Tested on real data, November 2025 to December 2026.** A 7-day average was off by an average of 0.6°C (1°F) at Palo over 53 days, and 1.7°C (3°F) at Vinton over 267 days. The rejection rule matters: on December 24 Vinton read 8.9°C while Palo read 1.2°C. **The lake estimates have not been tested**, because no local lake has a sensor.
 
@@ -191,9 +192,11 @@ These warn or block; they don't change the score. A blocked window is skipped an
 | Thunderstorms forecast in any hour of the window | Blocked: "Lightning risk" |
 | Gusts of 30 mph or more, up to the hour that ends the window | Warning; blocked for boat-only waters |
 | Wind chill below 0°F | Warning |
+| Gust or feels-like value missing for any hour | Warning: "Wind forecast is missing"; a missing gust blocks boat-only waters |
+| River level known, but not its 24-hour change | Warning for the next 48 hours: "River trend unknown" |
 | DNR says ramp is closed or not recommended | Treated as shore-only |
 
-**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off.
+**Ice.** The DNR's ice condition always beats our estimate. Its date is the newest date anywhere in that water's entry; with no date, it counts as out of date. The limit is 4°C rather than something nearer freezing because the estimate can be several degrees off. Every ice decision uses the colder of the plain estimate and the one started from a sensor or DNR reading, so a warm reading can't switch off a warning. A day with no air temperature and no reading doesn't count toward the 7 days below.
 
 | Situation | Lakes | Rivers |
 |---|---|---|

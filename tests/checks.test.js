@@ -91,6 +91,7 @@ const check = over => windowChecks(
   { water: macbride, cfs: null, changePct: null, hoursAhead: 1, hours: [calm], ramp: null, ...over });
 const river = over => check({ water: cedar, cfs: 5000, changePct: 0, ...over });
 const CLEAR = { blocked: null, warnings: [], shoreOnly: false };
+const NO_WIND = 'Wind forecast is missing', NO_TREND = 'River trend unknown';
 const HIGH = 'Very high now, check again before you go.';
 const UNKNOWN = 'River level unknown, check before you go.';
 
@@ -112,11 +113,16 @@ test('rising more than 25% warns, only within 48 hours', () => {
   assert.deepEqual(river({ changePct: 25 }), CLEAR);
   assert.deepEqual(river({ changePct: 26, hoursAhead: 49 }), CLEAR);
 });
-test('unknown flow warns on a river, unknown change alone does not', () => {
+test('unknown flow warns on a river, and so does an unknown change within 48 hours', () => {
   for (const cfs of [null, undefined, NaN]) {
     assert.deepEqual(river({ cfs }), { ...CLEAR, warnings: [UNKNOWN] });
   }
-  assert.deepEqual(river({ changePct: null }), CLEAR);
+  for (const changePct of [null, undefined, NaN]) {
+    assert.deepEqual(river({ changePct, hoursAhead: 48 }), { ...CLEAR, warnings: [NO_TREND] });
+    assert.deepEqual(river({ changePct, hoursAhead: 49 }), CLEAR);
+    assert.deepEqual(river({ cfs: null, changePct }).warnings, [UNKNOWN]);
+  }
+  assert.equal(river({ cfs: 15101, changePct: null }).blocked, 'River is very high');
 });
 test('a negative flow is unknown, and zero is a known flow', () => {
   for (const cfs of [-999999, -1]) {
@@ -147,11 +153,24 @@ test('wind chill below 0F warns', () => {
   assert.deepEqual(check({ hours: [calm, { ...calm, feelsC: -17.9 }] }).warnings, ['Wind chill below 0°F']);
   assert.deepEqual(check({ hours: [{ ...calm, feelsC: -17.8 }] }), CLEAR);
 });
-test('missing hourly values are ignored', () => {
+test('a missing gust or feels-like value in any hour warns', () => {
+  for (const missing of [null, undefined, NaN]) for (const field of ['gustMph', 'feelsC']) {
+    assert.deepEqual(check({ hours: [calm, { ...calm, [field]: missing }] }), { ...CLEAR, warnings: [NO_WIND] });
+  }
+});
+test('a missing gust blocks a boat-only water, and a missing feels-like does not', () => {
+  const noGust = { ...calm, gustMph: null };
+  const block = over => check({ water: coralville, ...over }).blocked;
+  assert.equal(block({ hours: [calm, noGust] }), NO_WIND);
+  assert.deepEqual(check({ water: coralville, hours: [{ ...calm, feelsC: null }] }), { ...CLEAR, warnings: [NO_WIND] });
+  assert.equal(block({ hours: [noGust, { ...calm, gustMph: 35 }] }), 'Gusts up to 35 mph');
+  assert.equal(block({ hours: [noGust], ramp: 'Closed' }), 'Boat ramp is closed');
+  assert.equal(block({ hours: [{ ...noGust, code: 95 }] }), 'Lightning risk');
+});
+test('known wind dangers still warn beside missing values', () => {
   const blank = { code: null, gustMph: undefined, feelsC: null };
-  assert.deepEqual(check({ hours: [blank] }), CLEAR);
-  assert.deepEqual(check({ hours: [] }), CLEAR);
-  assert.deepEqual(check({ hours: [blank, { ...calm, gustMph: 35 }] }).warnings, ['Gusts up to 35 mph']);
+  assert.deepEqual(check({ hours: [blank, { ...calm, gustMph: 35, feelsC: -20 }] }).warnings,
+    ['Gusts up to 35 mph', 'Wind chill below 0°F', NO_WIND]);
 });
 for (const [ramp, reason] of [['Closed', 'Boat ramp is closed'], ['Not recommended', "Boat ramp isn't recommended"]]) {
   test(`ramp "${ramp}" means shore only, and blocks a boat-only water`, () => {

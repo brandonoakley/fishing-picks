@@ -1,6 +1,6 @@
 import { SPECIES, WATERS, lureFor } from './data.js';
 import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, confidence } from './score.js';
-import { tempSeries, chooseSensor, flowChange, thawed } from './water.js';
+import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed } from './water.js';
 import { iceRule, windowChecks } from './checks.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -17,6 +17,14 @@ function ageOf(date, now) {
   return age >= 0 ? age : null;
 }
 
+function dnrAnchor(entry, estimate, air, now) {
+  const age = ageOf(entry?.date, now);
+  if (!Number.isFinite(entry?.waterTempF) || age === null || age >= 7) return null;
+  const start = air.find(a => dayDate(a.start) === entry.date)?.start;
+  const c = (entry.waterTempF - 32) * 5 / 9;
+  return Math.abs(c - estimate.get(start)) <= MAX_GAP_C ? { start, c } : null;
+}
+
 function waterTemps(water, entry, air, today, rivers, now) {
   const estimate = tempSeries(air, water.tau, null);
   const newest = (water.tempSites ?? []).flatMap(site => {
@@ -24,14 +32,12 @@ function waterTemps(water, entry, air, today, rivers, now) {
     return reading ? [{ ...reading, site }] : [];
   });
   const sensor = chooseSensor(newest, estimate.get(today), now);
-  if (sensor) return { series: tempSeries(air, water.tau, { start: today, c: sensor.c }), sensor };
-
-  const age = ageOf(entry?.date, now);
-  const start = air.find(a => dayDate(a.start) === entry?.date)?.start;
-  if (Number.isFinite(entry?.waterTempF) && age !== null && age < 7 && start !== undefined) {
-    return { series: tempSeries(air, water.tau, { start, c: (entry.waterTempF - 32) * 5 / 9 }), sensor };
-  }
-  return { series: estimate, sensor };
+  const anchor = sensor ? { start: today, c: sensor.c } : dnrAnchor(entry, estimate, air, now);
+  const series = tempSeries(air, water.tau, anchor);
+  // Ice decisions take the colder value, and skip days with neither an air temperature nor a reading.
+  const iceTemps = new Map(air.filter(a => Number.isFinite(a.c) || a.start === anchor?.start)
+    .map(({ start }) => [start, Math.min(series.get(start), estimate.get(start))]));
+  return { series, iceTemps, sensor };
 }
 
 const usable = f => Object.hasOwn(RATINGS, f.rating) && f.age !== null && f.age <= 21;
@@ -110,20 +116,21 @@ export function buildPicks({ weather, rivers, dnr, now }) {
       if (usable(f) && !scoredCodes.includes(f.code)) alsoReported.push({ water, name: f.name, rating: f.rating, date: f.date });
     }
 
-    const { series, sensor } = waterTemps(water, entry, air, today, rivers, now);
+    const { series, iceTemps, sensor } = waterTemps(water, entry, air, today, rivers, now);
     const flow = rivers?.flow?.[water.flowSite] ?? [];
-    const cfs = now - flow.at(-1)?.time < 6 * HOUR ? flow.at(-1).cfs : null;
+    const cfs = currentFlow(flow, now)?.cfs ?? null;
     const changePct = flowChange(flow, now);
-    const iceFacts = { kind: water.kind, status: entry?.ice, ageDays: ageOf(entry?.date, now), thawed: thawed(series, today) };
+    const iceFacts = { kind: water.kind, status: entry?.ice, ageDays: ageOf(entry?.date, now), thawed: thawed(iceTemps, today) };
     const refusals = [];
     let allowed = false;
 
     for (const { window, hours, checked, hoursAhead } of windows) {
       const c = series.get(window.dayStart);
-      const ice = iceRule({ ...iceFacts, c });
+      const ice = iceRule({ ...iceFacts, c: iceTemps.get(window.dayStart) });
       const checks = windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp: entry?.ramp });
       // Known dangers come first, so a missing forecast can't hide one.
-      const refusal = ice.allow ? checks.blocked ?? (checked ? null : 'Forecast is missing') : ice.note;
+      const refusal = (ice.allow || ice.unknown ? null : ice.note) ?? checks.blocked
+        ?? (checked && !ice.unknown ? null : 'Forecast is missing');
       if (refusal) {
         refusals.push(refusal);
         continue;

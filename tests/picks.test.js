@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SPECIES, WATERS } from '../js/data.js';
 import { buildPicks, groupPicks } from '../js/picks.js';
+import { loadAll } from '../js/sources.js';
 
 const H = 3600e3, D = 24 * H;
 const TODAY = Date.UTC(2026, 6, 15, 5); // Wednesday, midnight in Cedar Rapids
@@ -88,25 +89,25 @@ test('Palo beats Vinton, the newest reading counts, and a bad sensor is ignored'
   assert.equal(c({ '05464315': [{ c: 33, time: NOW - H }] }), 25);
 });
 test('a sensor beats a DNR temperature, which is used when no sensor is', () => {
-  const report = dnr('RCR57', { waterTempF: 68, date: '2026-07-15' });
+  const report = dnr('RCR57', { waterTempF: 71.6, date: '2026-07-15' });
   assert.equal(today(build({ dnr: report }), 'RCR57', 'catfish').c, 24);
   const p = today(build({ dnr: report, rivers: null }), 'RCR57', 'catfish');
-  assert.equal(p.c, 20);
+  assert.ok(Math.abs(p.c - 22) < 1e-9);
   assert.equal(p.measured, false);
 });
 test('a DNR temperature up to 6 days old starts a lake estimate', () => {
-  const c = date => today(build({ dnr: dnr('KEP52', { waterTempF: 50, date }) }), 'KEP52', 'crappie').c;
-  assert.equal(c('2026-07-15'), 10);
-  const sixDays = 25 - 15 * (6 / 7) ** 6;
+  const c = date => today(build({ dnr: dnr('KEP52', { waterTempF: 71.6, date }) }), 'KEP52', 'crappie').c;
+  assert.ok(Math.abs(c('2026-07-15') - 22) < 1e-9);
+  const sixDays = 25 - 3 * (6 / 7) ** 6;
   assert.ok(Math.abs(c('2026-07-09') - sixDays) < 1e-9);
   for (const date of ['2026-07-08', '2026-07-07', '2026-07-16', null]) assert.equal(c(date), 25, date);
 });
 test('a forecast day that starts at 11 pm near a clock change still counts as the next day', () => {
   const w = weather();
   for (const d of [...w.days, ...w.air]) d.start -= H;
-  const result = build({ weather: w, dnr: dnr('KEP52', { waterTempF: 50, date: '2026-07-15' }) });
+  const result = build({ weather: w, dnr: dnr('KEP52', { waterTempF: 71.6, date: '2026-07-15' }) });
   const first = code => at(result, code).find(p => p.window.id === 'dusk');
-  assert.equal(first('KEP52').c, 10);
+  assert.ok(Math.abs(first('KEP52').c - 22) < 1e-9);
   assert.equal(first('RCR57').measured, true);
 });
 test('daytime scores use the average cloud across the window', () => {
@@ -124,11 +125,15 @@ test('the reason is the most frequent one', () => {
   assert.equal(refused(build({ weather: weather({ hour }) }), 'KEP52'), 'Forecast is missing');
 });
 test('a blocked dusk is skipped and the next best window leads', () => {
-  const lead = hour => groupPicks(at(build({ weather: weather({ hour }) }), 'KEP52', 'crappie'))[0].best;
+  const lead = hour => {
+    const result = build({ weather: weather({ hour }) });
+    assert.equal(refused(result, 'KEP52'), undefined);
+    return groupPicks(at(result, 'KEP52', 'crappie'))[0].best;
+  };
   assert.equal(lead(() => ({})).window.id, 'dusk');
   assert.equal(lead(n => n % 24 === 19 ? { code: 95 } : {}).window.id, 'dawn');
 });
-test('a window with any unchecked hour is skipped; missing gusts and feels-like are not', () => {
+test('a window with any unchecked hour is skipped; missing gusts and feels-like only warn from shore', () => {
   for (const missing of [{ code: null }, { code: undefined }, { cloud: null }]) {
     const result = build({ weather: weather({ hour: n => n === 21 ? missing : {} }) });
     assert.equal(today(result, 'KEP52', 'crappie', 'dusk'), undefined);
@@ -139,7 +144,8 @@ test('a window with any unchecked hour is skipped; missing gusts and feels-like 
   gap.hours = gap.hours.filter(h => h.time !== TODAY + 20 * H);
   assert.equal(today(build({ weather: gap }), 'KEP52', 'crappie', 'dusk'), undefined);
   const noWind = build({ weather: weather({ hour: () => ({ gustMph: null, feelsC: null }) }) });
-  assert.deepEqual(today(noWind, 'KEP52', 'crappie').warnings, []);
+  assert.deepEqual(today(noWind, 'KEP52', 'crappie').warnings, ['Wind forecast is missing']);
+  assert.equal(refused(noWind, 'COR52'), 'Wind forecast is missing');
 });
 test('a gust stamped at the end of a window counts, since it covers the hour before', () => {
   const result = build({ weather: weather({ hour: n => (n === 24 ? { gustMph: 35 } : {}) }) });
@@ -160,16 +166,17 @@ test('a known danger outranks a missing forecast as the reason', () => {
   assert.equal(refused(build({ weather: blind, rivers: flood }), 'RCR57'), 'River is very high');
   assert.match(refused(build({ weather: blind, dnr: dnr('KEP52', { ice: 'Not Recommended' }) }), 'KEP52'), /ice/);
 });
-test('an unknown water temperature gives no picks', () => {
-  const w = weather({ c: null });
-  const result = build({ weather: w });
+test('no air temperatures at all gives no picks', () => {
+  const result = build({ weather: weather({ c: null }) });
   assert.deepEqual(result.picks, []);
-  assert.match(refused(result, 'KEP52'), /^Water temperature is unknown/);
+  assert.equal(refused(result, 'KEP52'), 'Forecast is missing');
 });
 
 test('a flood blocks the next 48 hours and warns after that', () => {
-  const cedar = at(build({ rivers: rivers({ flow: { '05464500': steady(20000) } }) }), 'RCR57');
+  const result = build({ rivers: rivers({ flow: { '05464500': steady(20000) } }) });
+  const cedar = at(result, 'RCR57');
   assert.ok(cedar.length);
+  assert.equal(refused(result, 'RCR57'), undefined);
   for (const p of cedar) {
     assert.ok(p.window.start > NOW + 48 * H);
     assert.ok(p.warnings.includes('Very high now, check again before you go.'));
@@ -208,6 +215,88 @@ test('a lake with no DNR report and an estimate of 2.25C is refused, though it n
   const result = build({ weather: weather({ c: 2.25 }) });
   assert.deepEqual(at(result, 'PPF57'), []);
   assert.match(refused(result, 'PPF57'), /^Ice is possible/);
+});
+const POSSIBLE = 'Ice is possible. Stay off it.';
+const airFrom = f => {
+  const w = weather();
+  w.air = w.air.map(a => ({ ...a, c: f((a.start - TODAY) / D) })); // f is given days from today
+  return w;
+};
+const fahrenheit = c => c * 9 / 5 + 32;
+
+test('a sensor just below freezing is used, not passed over for a warmer one', async () => {
+  const feature = (site, value) => ({ properties: { monitoring_location_id: `USGS-${site}`, value, time: new Date(NOW - H).toISOString() } });
+  const loaded = await loadAll(async url => {
+    if (!url.includes('latest-continuous')) throw new Error('offline');
+    return Response.json({ features: [feature('05464315', '4.4'), feature('05464420', '-0.1')] });
+  }, NOW);
+  const p = today(build({ weather: weather({ c: 0 }), rivers: loaded.rivers }), 'RCR57', 'walleye');
+  assert.deepEqual([p.c, p.measured, p.warnings[0]], [0, true, POSSIBLE]);
+});
+test('a warm sensor cannot remove an ice note when the estimate is colder', () => {
+  const readings = { '05464315': [{ c: 4.4, time: NOW - H }] };
+  const p = today(build({ weather: weather({ c: 0 }), rivers: rivers({ readings }) }), 'RCR57', 'walleye');
+  assert.deepEqual([p.c, p.measured, p.warnings[0]], [4.4, true, POSSIBLE]);
+});
+test('a DNR temperature far from the estimate is ignored', () => {
+  const macbride = (c, waterTempF, date) => build({ weather: weather({ c }), dnr: dnr('MAC52', { waterTempF, date }) });
+  const cold = macbride(0, 60, '2026-07-09');
+  assert.deepEqual(at(cold, 'MAC52'), []);
+  assert.match(refused(cold, 'MAC52'), /^Ice is possible/);
+  const c = waterTempF => today(macbride(25, waterTempF, '2026-07-15'), 'MAC52', 'crappie').c;
+  assert.ok(c(fahrenheit(21.1)) < 22);
+  assert.equal(c(fahrenheit(20.9)), 25);
+  assert.equal(c(fahrenheit(29.1)), 25);
+});
+test('a DNR temperature within 4C is shown, but cannot remove an ice rule', () => {
+  const entry = { waterTempF: fahrenheit(6.5), date: '2026-07-09' };
+  const lake = build({ weather: weather({ c: 3 }), dnr: dnr('MAC52', entry) });
+  assert.deepEqual(at(lake, 'MAC52'), []);
+  assert.match(refused(lake, 'MAC52'), /^Ice is possible/);
+  const iowa = today(build({ weather: weather({ c: 3 }), dnr: dnr('RIR52', { ...entry, date: '2026-07-15' }) }), 'RIR52', 'walleye');
+  assert.ok(Math.abs(iowa.c - 6.5) < 1e-9);
+  assert.equal(iowa.warnings[0], POSSIBLE);
+});
+test('a DNR temperature cannot stand in for the week above 4C', () => {
+  const w = airFrom(day => day < -2 ? 3 : 40);
+  const lake = build({ weather: w, dnr: dnr('MAC52', { waterTempF: fahrenheit(6.5), date: '2026-07-09' }) });
+  assert.match(refused(lake, 'MAC52'), /stayed warm/);
+});
+test('missing air temperatures for the past, today and the coming days give no lake picks', () => {
+  const result = build({ weather: airFrom(day => day < -3 ? 6 : null) });
+  assert.equal(result.picks.filter(p => p.water.kind === 'lake').length, 0);
+  assert.equal(refused(result, 'KEP52'), 'Forecast is missing');
+});
+test('a day without an air temperature does not count toward the week above 4C', () => {
+  for (const missing of [0, -2, -6]) {
+    const result = build({ weather: airFrom(day => day === missing ? null : 6) });
+    assert.deepEqual(at(result, 'KEP52'), [], missing);
+    assert.match(refused(result, 'KEP52'), /stayed warm|Forecast is missing/);
+  }
+  assert.ok(at(build({ weather: airFrom(day => day === -7 ? null : 6) }), 'KEP52').length);
+  const reported = dnr('KEP52', { waterTempF: fahrenheit(7), date: '2026-07-13' });
+  assert.ok(at(build({ weather: airFrom(day => day === -2 ? null : 6), dnr: reported }), 'KEP52').length);
+});
+test('a coming day without an air temperature is skipped, but a sensor covers today', () => {
+  const result = build({ weather: airFrom(day => day === 0 || day === 2 ? null : 25) });
+  const days = code => [...new Set(at(result, code).map(p => (p.window.dayStart - TODAY) / D))];
+  assert.deepEqual(days('RCR57'), [0, 1, 3, 4, 5, 6]);
+  assert.deepEqual(days('RIR52'), [1, 3, 4, 5, 6]);
+});
+test('a flood or a DNR ice warning outranks a missing air temperature', () => {
+  const w = airFrom(day => day < 0 ? 6 : null);
+  w.days.length = 3;
+  const flood = { readings: {}, flow: { '05464500': steady(20000) } };
+  assert.equal(refused(build({ weather: w, rivers: flood }), 'RCR57'), 'River is very high');
+  assert.match(refused(build({ weather: w, dnr: dnr('KEP52', { ice: 'Not Recommended' }) }), 'KEP52'), /ice/);
+  assert.match(refused(build({ weather: w, dnr: dnr('RIR52', { ice: 'Fishable', date: '2026-07-15' }) }), 'RIR52'), /reports ice/);
+});
+test('a river with a level but no 24-hour change warns for 48 hours', () => {
+  const cedar = at(build({ rivers: rivers({ flow: { '05464500': [{ time: NOW - H, cfs: 5000 }] } }) }), 'RCR57');
+  for (const p of cedar) {
+    assert.deepEqual(p.warnings, p.window.start <= NOW + 48 * H ? ['River trend unknown'] : []);
+  }
+  assert.ok(cedar.some(p => p.warnings.length) && cedar.some(p => !p.warnings.length));
 });
 test('the DNR ice status and its date reach the ice rule', () => {
   const lake = (ice, date) => build({ weather: weather({ c: 1 }), dnr: dnr('MAC52', { ice, date }) });

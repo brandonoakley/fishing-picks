@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tempSeries, chooseSensor, flowChange, thawed } from '../js/water.js';
+import { tempSeries, chooseSensor, currentFlow, flowChange, thawed } from '../js/water.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
 const H = 3600e3, D = 24 * H;
@@ -46,6 +46,13 @@ test('sensor limits are inclusive and the next preference is tried', () => {
 test('flow change', () => {
   near(flowChange([{ time: 0, cfs: 1000 }, { time: 24 * H, cfs: 1300 }], 24 * H), 30);
   assert.equal(flowChange([{ time: 24 * H, cfs: 1300 }], 24 * H), null);
+});
+test('current flow is the newest valid reading under 6 hours old', () => {
+  const s = [{ time: 0, cfs: 900 }, { time: H, cfs: 1000 }];
+  assert.deepEqual(currentFlow(s, 7 * H - 1), s[1]);
+  assert.equal(currentFlow(s, 7 * H), null);
+  assert.equal(currentFlow([], 0), null);
+  for (const cfs of [-999999, NaN, null]) assert.deepEqual(currentFlow([...s, { time: 2 * H, cfs }], 3 * H), s[1]);
 });
 test('flow change picks the reading closest to 24 hours back, within 3 hours', () => {
   const s = (...p) => p.map(([h, cfs]) => ({ time: h * H, cfs }));

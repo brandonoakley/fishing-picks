@@ -7,6 +7,11 @@ const WEATHER = 'https://api.open-meteo.com/v1/forecast?latitude=41.98&longitude
   + '&daily=temperature_2m_mean,sunrise,sunset&hourly=cloud_cover,wind_gusts_10m,apparent_temperature,weather_code'
   + '&past_days=60&forecast_days=8&timezone=America/Chicago&timeformat=unixtime&wind_speed_unit=mph';
 const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v0/collections';
+// A sensor in icy water can read just below 0.
+const COLDEST_C = -5;
+const MESSAGES = {
+  weather: 'Weather data could not be read.', rivers: 'River data could not be read.', dnr: 'DNR reports could not be read.',
+};
 const TEMP_SITES = WATERS.flatMap(w => w.tempSites ?? []);
 const FLOW_SITES = WATERS.flatMap(w => w.flowSite ?? []);
 
@@ -16,8 +21,10 @@ function parseWeather({ daily, hourly }, now) {
   const all = daily.time.map((t, i) => ({
     start: t * 1000, c: daily.temperature_2m_mean[i], sunrise: daily.sunrise[i] * 1000, sunset: daily.sunset[i] * 1000,
   }));
-  const days = all.filter(d => d.start + DAY > now).map(({ c, ...day }) => day);
-  if (!days.every(d => d.start < d.sunrise && d.sunrise < d.sunset)) throw new Error('Forecast has no sun times');
+  const days = all.filter(d => d.start + DAY > now).slice(0, 8).map(({ c, ...day }) => day);
+  const complete = days.length === 8 && days.every((d, i) => d.start < d.sunrise && d.sunrise < d.sunset
+    && (i ? d.start - days[i - 1].start <= 25 * HOUR : d.start <= now));
+  if (!complete) throw new Error('The forecast is missing a day or its sun times');
   return {
     days,
     air: all.map(({ start, c }) => ({ start, c })),
@@ -28,14 +35,15 @@ function parseWeather({ daily, hourly }, now) {
   };
 }
 
-// Oldest first, without blank, non-numeric or negative ("no data") values.
-const parseRiver = ({ features }) => features
+// Oldest first, without blank or non-numeric values or any below `lowest`, such as -999999 for "no data".
+const parseRiver = ({ features }, lowest) => features
   .map(({ properties: p }) => ({
     site: p.monitoring_location_id.replace('USGS-', ''),
     time: Date.parse(p.time),
     value: String(p.value ?? '').trim() === '' ? NaN : Number(p.value),
   }))
-  .filter(r => Number.isFinite(r.value) && r.value >= 0 && Number.isFinite(r.time))
+  .filter(r => Number.isFinite(r.value) && r.value >= lowest && Number.isFinite(r.time))
+  .map(r => ({ ...r, value: Math.max(0, r.value) }))
   .sort((a, b) => a.time - b.time);
 
 export async function loadAll(fetchFn, now) {
@@ -52,14 +60,14 @@ export async function loadAll(fetchFn, now) {
   };
   const loadReadings = async () => {
     const found = parseRiver(await get(`${USGS}/latest-continuous/items?f=json`
-      + `&monitoring_location_id=${TEMP_SITES.map(s => `USGS-${s}`).join()}&parameter_code=00010&limit=50`));
+      + `&monitoring_location_id=${TEMP_SITES.map(s => `USGS-${s}`).join()}&parameter_code=00010&limit=50`), COLDEST_C);
     return Object.fromEntries(TEMP_SITES.map(site =>
       [site, found.filter(r => r.site === site).map(({ value, time }) => ({ c: value, time }))]));
   };
   const loadFlow = async site => {
     const since = new Date(now - 30 * HOUR).toISOString();
     const found = parseRiver(await get(`${USGS}/continuous/items?f=json&monitoring_location_id=USGS-${site}`
-      + `&parameter_code=00060&time=${since}/..&limit=300`));
+      + `&parameter_code=00060&time=${since}/..&limit=300`), 0);
     return [site, found.map(({ value, time }) => ({ time, cfs: value }))];
   };
 
@@ -69,7 +77,7 @@ export async function loadAll(fetchFn, now) {
   const errors = {};
   for (const [source, results] of Object.entries({ weather: [weather], rivers: [readings, ...flows], dnr: [dnr] })) {
     const failed = results.find(r => r.status === 'rejected');
-    if (failed) errors[source] = String(failed.reason?.message ?? 'Request failed');
+    if (failed) errors[source] = new Error(MESSAGES[source], { cause: failed.reason });
   }
   return {
     weather: weather.value ?? null,
