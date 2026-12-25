@@ -111,3 +111,19 @@ test('a water with nothing to fish goes last, with its own reason', () => {
   assert.equal(boat.at(-1).water.code, 'COR52');
   assert.equal(boat.at(-1).hours[0].reason, 'Boat ramp is closed');
 });
+test('each fish has its own score, and the hour takes the best', () => {
+  const { all, places } = load();
+  for (const { score, fish } of all) {
+    assert.deepEqual(Object.keys(fish), ['walleye', 'catfish', 'bass', 'crappie', 'bluegill']);
+    assert.equal(score, Math.max(...Object.values(fish)));
+  }
+  for (const { water, hours } of places) assert.deepEqual(Object.keys(hours[0].fish).sort(), Object.keys(water.fish).sort());
+  assert.deepEqual(Object.keys(load({}, { species: 'bass' }).all[0].fish), ['bass']);
+});
+test('weather lowers every fish, a storm zeroes them and a missing forecast leaves gaps', () => {
+  const calm = build()[2].fish;
+  const at15 = change => build({ hour: n => n === 15 ? change : {} })[2].fish;
+  assert.deepEqual(at15({ gustMph: 35 }), Object.fromEntries(Object.entries(calm).map(([id, s]) => [id, Math.round(s * .6)])));
+  assert.ok(Object.values(at15({ code: 95 })).every(s => s === 0));
+  assert.ok(Object.values(at15({ cloud: null })).every(s => s === null));
+});

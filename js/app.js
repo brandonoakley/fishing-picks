@@ -113,19 +113,28 @@ function hourDetail({ start, score, label, pick, reason, weather }, now, place) 
     weather.length ? el('p', {}, `Fish activity ${pick.score}. Weather takes off ${pick.score - score}.`) : null);
 }
 
+// Names each line, with its score at the chosen hour, then what the background colors mean.
+const legend = ({ start, fish }, now) => el('div', { className: 'legend' },
+  el('p', {}, `Fish scores, ${start <= now ? 'now' : hourText(start, now)}:`),
+  el('ul', {}, Object.entries(fish).map(([id, score]) => el('li', {},
+    el('span', { className: `key ${id}`, ariaHidden: 'true' }), `${fishName(id)} `, el('strong', {}, score ?? 'none')))),
+  el('ul', { className: 'levels' }, [['bad', 'Stay home, under 45'], ['maybe', 'Maybe'], ['go', 'Good, 65 or more']].map(([level, text]) =>
+    el('li', {}, el('span', { className: `swatch ${level}`, ariaHidden: 'true' }), text))));
+
 // A scrolling graph with one hour chosen, and that hour's details below it.
-function createGraph(id, chart, detail, place) {
+function createGraph(chart, detail, place) {
   let chosen = null, hours = []; // chosen is the start of an hour; null follows the clock
   function draw(next, now) {
     hours = next;
     const found = hours.findIndex(h => h.start === chosen), index = Math.max(0, found);
     if (found < 1) chosen = null;
-    const { start, score, label, reason } = hours[index];
-    fill(chart, drawChart(hours, index, now, id));
+    const { start, score, label, reason, fish } = hours[index];
+    fill(chart, drawChart(hours, index, now));
     chart.ariaValueNow = index;
-    chart.ariaValueText = [index ? hourText(start, now) : 'Now', score !== null && `score ${score}, ${label}`, reason]
+    chart.ariaValueText = [index ? hourText(start, now) : 'Now', score !== null && `score ${score}, ${label}`, reason,
+      ...Object.entries(fish).filter(([, own]) => own !== null).map(([key, own]) => `${fishName(key)} ${own}`)]
       .filter(Boolean).join(', ');
-    fill(detail, hourDetail(hours[index], now, place));
+    fill(detail, legend(hours[index], now), hourDetail(hours[index], now, place));
   }
   function choose(index) {
     chosen = hours[Math.min(HOURS_SHOWN - 1, Math.max(0, index))].start;
@@ -139,7 +148,7 @@ function createGraph(id, chart, detail, place) {
     if (to === undefined) return;
     event.preventDefault();
     choose(to);
-    chart.querySelector('.dot').scrollIntoView({ block: 'nearest', inline: 'center' });
+    chart.querySelector('.chosen').scrollIntoView({ block: 'nearest', inline: 'center' });
   };
   return draw;
 }
@@ -153,7 +162,7 @@ const placeRows = new Map(WATERS.map(({ code, name }) => {
   const chart = el('div', { className: 'hours-chart', role: 'slider', tabIndex: 0,
     ariaLabel: `Score by hour at ${name}, next 48 hours`, ariaValueMin: 0, ariaValueMax: HOURS_SHOWN - 1 });
   const row = el('details', { className: 'place' }, summary, el('div', { className: 'hours-scroll' }, chart), detail);
-  const drawGraph = createGraph(code, chart, detail, true);
+  const drawGraph = createGraph(chart, detail, true);
   let hours = [];
   // Closed graphs aren't drawn.
   const drawOpen = now => { if (row.open) drawGraph(hours, now); };
@@ -188,7 +197,7 @@ function drawPlaces(places, now) {
   fill($('place-none-list'), none.map(({ water, hours }) => el('li', {}, `${water.name}: ${hours[0].reason}`)));
 }
 
-const drawAllGraph = createGraph('all', $('hours-chart'), $('hours-detail'));
+const drawAllGraph = createGraph($('hours-chart'), $('hours-detail'));
 
 function drawHours(now) {
   const { all, places } = buildHours({ ...data, now }, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
