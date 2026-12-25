@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self' https://api.open-meteo.com https://api.waterdata.usgs.gov; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fishing Picks</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230b5d1e' d='M1 8c3-5 7-5 10-1l4-3v8l-4-3C8 13 4 13 1 8z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Fishing Picks</h1>
+  <p>Cedar Rapids</p>
+</header>
+<main>
+  <div class="fields">
+    <label>Fish <select id="species"><option value="any">Any fish</option></select></label>
+    <label>From
+      <select id="access">
+        <option value="any">Shore + boat</option>
+        <option value="shore">Shore</option>
+        <option value="boat">Boat</option>
+      </select>
+    </label>
+    <label>When
+      <select id="when">
+        <option value="any">Any day</option>
+        <option value="weekends">Weekends</option>
+        <option value="evenings">Evenings and weekends</option>
+      </select>
+    </label>
+  </div>
+
+  <section id="home" class="ask" aria-label="Home screen" hidden>
+    <p>Add this page to your home screen before you log trips, using the browser's Share or menu button. Trips logged in the browser may not carry over.</p>
+    <button id="home-done">Got it</button>
+  </section>
+
+  <section id="baseline" class="ask" aria-label="Your past trips" hidden>
+    <form id="baseline-form">
+      <label for="baseline-count">Of your last 10 trips, about how many caught fish?</label>
+      <select id="baseline-count" required><option value="">Choose</option></select>
+      <button>Save</button>
+      <button type="button" id="baseline-skip">Skip</button>
+    </form>
+  </section>
+
+  <section id="review" hidden>
+    <h2 tabindex="-1">How did it go?</h2>
+    <div id="review-list"></div>
+  </section>
+
+  <section id="picks">
+    <div id="headline" role="status" aria-live="polite"><h2 tabindex="-1">Loading…</h2></div>
+    <p>The score ranks picks against each other. It's not a percent chance. <a href="#how">How this works</a></p>
+    <div id="cards"></div>
+    <details id="more" hidden>
+      <summary id="more-title"></summary>
+      <div id="more-cards"></div>
+    </details>
+    <details id="not" hidden>
+      <summary id="not-title"></summary>
+      <ul id="not-list"></ul>
+    </details>
+  </section>
+
+  <section id="also" hidden>
+    <h2>DNR also reports</h2>
+    <p>These fish aren't scored.</p>
+    <ul id="also-list"></ul>
+  </section>
+
+  <section id="trips">
+    <h2 tabindex="-1">My trips</h2>
+    <div id="tally"></div>
+    <details id="trip-details">
+      <summary id="trip-title"></summary>
+      <ul id="trip-list"></ul>
+    </details>
+    <details>
+      <summary>Add a trip</summary>
+      <form id="add">
+        <label>Date <input id="add-date" type="date" required></label>
+        <label>Water <select id="add-water" required><option value="">Choose</option></select></label>
+        <label>Fish <select id="add-species" required><option value="">Choose</option></select></label>
+        <label>Result
+          <select id="add-result" required>
+            <option value="">Choose</option>
+            <option value="caught">Caught fish</option>
+            <option value="nothing">Nothing</option>
+          </select>
+        </label>
+        <button>Add trip</button>
+        <p id="add-message" role="status" aria-live="polite"></p>
+      </form>
+    </details>
+    <details>
+      <summary>Copy or restore trips</summary>
+      <p>Trips are kept only on this device, and it can clear them. Copy them now and then, and keep the text somewhere safe.</p>
+      <button id="copy">Copy my trips</button>
+      <p id="copy-message" role="status" aria-live="polite"></p>
+      <label id="copy-fallback" hidden>Your trips <textarea id="copy-text" rows="5" readonly></textarea></label>
+      <form id="restore">
+        <label>Paste copied trips here <textarea id="restore-text" rows="5" autocomplete="off" spellcheck="false"></textarea></label>
+        <button>Restore</button>
+        <p id="restore-message" role="status" aria-live="polite"></p>
+      </form>
+    </details>
+  </section>
+
+  <section id="how">
+    <h2>How this works</h2>
+    <p>The score is a ranking, not a percent chance. Go is 65 or more, Maybe is 45-64, and Stay home is under 45. A Go can still be a trip with no fish.</p>
+    <p>It combines water temperature, time of day, how common the fish is in that water, and, on rivers, whether the water is rising or falling. A DNR report counts for up to half, fading to nothing at 21 days old.</p>
+
+    <h3>Where the evidence is strongest</h3>
+    <ul>
+      <li>Best water temperatures come from federal reports. They measured how well fish grow, not how well they bite.</li>
+      <li>Walleye light values are based on a study of one northern Wisconsin lake. It didn't cover night, so the night value is a judgment.</li>
+      <li>A museum and a federal report describe catfish feeding at night, and the Wisconsin DNR describes crappie feeding in the evening. The bluegill dawn value rests on a study we've read only in summary.</li>
+    </ul>
+
+    <h3>What is judgment</h3>
+    <ul>
+      <li>Bass light values, all cold-water values, how common each fish is, and how much a DNR report counts. These are reasonable starting points, not findings.</li>
+      <li>Lures are common practice, not research.</li>
+    </ul>
+
+    <h3>Water temperature</h3>
+    <p>Only the Cedar River has a sensor we can use. Everywhere else, and on coming days, it's estimated from air temperature. The lake estimates haven't been tested.</p>
+
+    <h3>Confidence</h3>
+    <p>It starts high and drops a step when the water temperature is estimated, when there's no recent DNR report for that fish, and when the day is more than 3 days away.</p>
+
+    <h3>Ice and safety</h3>
+    <p>The app can't tell if ice is safe. Check thickness yourself.</p>
+    <p>Lakes without a current DNR ice report drop out when their water is estimated at 39F or colder, usually from late fall until it has stayed warmer for a week in spring.</p>
+    <p>The other checks are basic: river level, lightning, wind, and boat ramps. No warning doesn't mean a trip is safe.</p>
+
+    <h3>Rules</h3>
+    <p><a href="https://www.iowadnr.gov/things-do/fishing/regulations-laws">Iowa fishing regulations (Iowa DNR)</a></p>
+
+    <h3>Data</h3>
+    <ul>
+      <li><a href="https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57">Fishing reports, Linn County: Iowa DNR</a></li>
+      <li><a href="https://programs.iowadnr.gov/lakemanagement/FishingReport?County=52">Fishing reports, Johnson County: Iowa DNR</a></li>
+      <li><a href="https://api.waterdata.usgs.gov/">River levels and temperature: U.S. Geological Survey</a></li>
+      <li><a href="https://open-meteo.com/">Weather: Open-Meteo.com</a></li>
+    </ul>
+
+    <h3>Sources</h3>
+    <ul>
+      <li><a href="https://doi.org/10.1371/journal.pone.0257882">Walleye trips and light: Escanaba Lake study, 2003-2015</a></li>
+      <li><a href="https://www.arlis.org/docs/vol1/AK_Heritage/FWS/OBS/82/FWS-OBS-82-10-56.pdf">Walleye temperature: federal habitat report</a></li>
+      <li><a href="https://pubs.usgs.gov/publication/fwsobs82_10_2">Catfish temperature and night feeding: federal habitat report</a></li>
+      <li><a href="https://www.usgs.gov/publications/habitat-suitability-index-models-largemouth-bass">Largemouth bass temperature: federal habitat report</a></li>
+      <li><a href="https://pubs.usgs.gov/publication/fwsobs82_10_6">Crappie temperature: federal habitat report</a></li>
+      <li><a href="https://pubs.usgs.gov/publication/fwsobs82_10_8">Bluegill temperature: federal habitat report</a></li>
+      <li><a href="https://iowadnr.gov/things-do/fishing/iowa-fish-species/largemouth-bass">Largemouth bass: Iowa DNR</a></li>
+      <li><a href="https://iowadnr.gov/things-do/fishing/iowa-fish-species/channel-catfish">Channel catfish and river levels: Iowa DNR</a></li>
+      <li><a href="https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/ictalurus-punctatus">Catfish night feeding: Florida Museum</a></li>
+      <li><a href="https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/Species_crappie.pdf">Crappie evening feeding: Wisconsin DNR</a></li>
+      <li><a href="https://agriculture.okstate.edu/departments-programs/natural-resource/research/natural-resource-labs/shoup-fisheries-management-and-fisheries-ecology-lab/site-file/documents/publications/shoup-et-al-2004.pdf">Bluegill at dawn: Shoup and others, 2004</a></li>
+    </ul>
+  </section>
+</main>
+<footer id="updated"></footer>
+</body>
+</html>

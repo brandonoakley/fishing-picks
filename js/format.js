@@ -1,0 +1,72 @@
+const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const timeZone = 'America/Chicago';
+
+// Swedish dates are written YYYY-MM-DD.
+const isoDate = new Intl.DateTimeFormat('sv', { timeZone });
+const clock = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', hour: 'numeric', minute: '2-digit' });
+const longDate = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', dateStyle: 'medium' });
+
+export const centralDate = time => isoDate.format(time);
+
+// Takes a YYYY-MM-DD date, not a time.
+export const dateText = date => longDate.format(Date.parse(date));
+
+function clockParts(time) {
+  const { weekday, hour, minute, dayPeriod } =
+    Object.fromEntries(clock.formatToParts(time).map(p => [p.type, p.value]));
+  return { weekday, digits: `${hour}:${minute}`, half: dayPeriod.toLowerCase() };
+}
+
+export function windowText({ start, end }, now) {
+  const from = clockParts(start), to = clockParts(end);
+  const day = centralDate(start) === centralDate(now) ? 'Today' : from.weekday;
+  const endText = to.digits === '12:00' && to.half === 'am' ? 'midnight' : `${to.digits} ${to.half}`;
+  return `${day}, ${from.digits}${from.half === to.half ? '' : ` ${from.half}`}-${endText}`;
+}
+
+export function tempText(c, measured) {
+  const f = Math.round(c * 9 / 5 + 32);
+  return measured ? `${f}F (measured)` : `about ${f}F (estimated)`;
+}
+
+export function agoText(time, now) {
+  const age = now - time;
+  const count = (unit, name) => {
+    const n = Math.floor(age / unit);
+    return `${n} ${name}${n === 1 ? '' : 's'} ago`;
+  };
+  if (age < MIN) return 'just now';
+  if (age < HOUR) return `${Math.floor(age / MIN)} min ago`;
+  return age < DAY ? count(HOUR, 'hour') : count(DAY, 'day');
+}
+
+export function dnrText(collected, now) {
+  const time = Date.parse(collected);
+  if (Number.isNaN(time)) return 'DNR reports: collection date unknown.';
+  if (now - time > 2 * DAY) return `DNR reports: last collected ${dateText(centralDate(time))}.`;
+  return `DNR reports: collected ${centralDate(time) === centralDate(now) ? 'today' : agoText(time, now)}.`;
+}
+
+// picks are all of them; groups are what the filters leave, best first.
+export function headline({ weather, loading, picks, groups }) {
+  const worthIt = pick => pick.label !== 'Stay home';
+  if (!weather) return loading ? 'loading' : 'noWeather';
+  if (!picks.length) return 'noPicks';
+  if (!groups.length) return 'noMatch';
+  if (worthIt(groups[0].best)) return 'good';
+  return picks.some(worthIt) ? 'filteredLow' : 'nothing';
+}
+
+// Whatever failed to load keeps its last good data. River readings carry their own times.
+export function mergeLoad(last, fresh, loadedAt) {
+  return {
+    weather: fresh.weather ?? last.weather,
+    weatherAt: fresh.weather ? loadedAt : last.weatherAt,
+    rivers: {
+      readings: { ...last.rivers.readings, ...fresh.rivers.readings },
+      flow: { ...last.rivers.flow, ...fresh.rivers.flow },
+    },
+    dnr: fresh.dnr ?? last.dnr,
+    errors: fresh.errors,
+  };
+}

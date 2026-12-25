@@ -1,0 +1,309 @@
+import { SPECIES, WATERS } from './data.js';
+import { loadAll } from './sources.js';
+import { buildPicks, groupPicks } from './picks.js';
+import { createTrips } from './trips.js';
+import { currentFlow } from './water.js';
+import { windowText, tempText, agoText, dateText, centralDate, dnrText, headline, mergeLoad } from './format.js';
+
+const MIN = 60e3;
+const $ = id => document.getElementById(id);
+
+function el(tag, props, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.flat().filter(c => c != null));
+  return node;
+}
+
+// Leaves unchanged content alone, so a redraw doesn't repeat itself to a screen reader or drop focus.
+function fill(box, ...children) {
+  const next = box.cloneNode(false);
+  next.append(...children.flat().filter(c => c != null));
+  if (next.isEqualNode(box)) return;
+  const focused = box.contains(document.activeElement) ? document.activeElement : null;
+  box.replaceChildren(...next.childNodes);
+  if (focused) ($(focused.id) ?? box.closest('section').querySelector('h2')).focus({ preventScroll: true });
+}
+
+function browserStorage() {
+  try {
+    return localStorage;
+  } catch {
+    return null; // createTrips then keeps trips in memory and says so
+  }
+}
+
+const trips = createTrips(browserStorage());
+const filterIds = ['species', 'access', 'when'];
+const logged = new Map(); // picks logged since the page opened, so they can be undone
+let data = { weather: null, weatherAt: null, rivers: { readings: {}, flow: {} }, dnr: null, errors: {} };
+let started = 0, finished = 0, startedAt = 0; // loads, numbered in the order they began
+let showAllReviews = false;
+let deleting = null; // the trip waiting for a yes
+
+const waterName = code => WATERS.find(w => w.code === code)?.name ?? code;
+const fishName = id => Object.hasOwn(SPECIES, id) ? SPECIES[id].name : id;
+const resultText = caught => caught ? 'Caught fish' : 'Nothing';
+const button = (id, text, onclick, ariaLabel = text) => el('button', { type: 'button', id, onclick, ariaLabel }, text);
+const problem = text => el('p', { className: 'warning' }, text);
+const warning = text => problem(`Warning: ${text}`);
+const notSaved = () => trips.persistent ? null : problem("Trips can't be saved in this browser.");
+
+async function load() {
+  const mine = ++started, now = Date.now();
+  startedAt = now;
+  draw();
+  const fresh = await loadAll(fetch, now);
+  if (mine < finished) return;
+  finished = mine;
+  data = mergeLoad(data, fresh, now);
+  draw();
+}
+
+const worthIt = pick => pick.label !== 'Stay home';
+const shownIn = ({ best, also }) => [best, ...also.filter(worthIt)];
+
+function alsoGood(pick, best, now) {
+  const extra = pick.warnings.filter(w => !best.warnings.includes(w)).map(w => el('strong', {}, ` Warning: ${w}`));
+  return el('li', {}, `${windowText(pick.window, now)} (${pick.score})`, extra);
+}
+
+function card(group, now) {
+  const [best, ...also] = shownIn(group);
+  const { water, speciesId, label, score, window, c, measured, mode, shoreOnly, warnings, reasons, dnrTip, lure } = best;
+  return el('article', { className: { Go: 'go', Maybe: 'maybe', 'Stay home': 'home' }[label] },
+    el('p', { className: 'top' }, el('span', { className: 'label' }, label), el('span', {}, `Score ${score}`)),
+    el('h3', {}, `${water.name}: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
+    el('p', { className: 'time' }, windowText(window, now)),
+    shoreOnly ? el('p', {}, el('strong', {}, 'Shore only')) : null,
+    el('p', {}, `Water ${tempText(c, measured)}`),
+    warnings.map(warning),
+    el('ul', { className: 'reasons' }, reasons.map(({ good, text }) => el('li', {},
+      el('span', { className: 'mark', ariaHidden: 'true' }, good ? '+' : '-'),
+      el('span', { className: 'sr-only' }, good ? 'Good: ' : 'Bad: '), text))),
+    also.length ? [el('p', { className: 'also' }, 'Also good:'), el('ul', {}, also.map(p => alsoGood(p, best, now)))] : null,
+    el('p', {}, dnrTip ? `DNR tip (${dateText(dnrTip.date)}): ${dnrTip.text}` : `Try: ${lure}`),
+    el('p', {}, `Confidence: ${best.confidence}`));
+}
+
+function drawHeadline(state, groups, now) {
+  const count = Math.min(5, groups.length);
+  const [title, text] = {
+    loading: ['Loading…', 'Getting weather, rivers and DNR reports.'],
+    noWeather: ['No picks without weather', null],
+    noPicks: ['No picks right now', 'The reasons are under "Not recommended."'],
+    noMatch: ['No picks match these filters', null],
+    good: ['Best picks', `Showing ${count} of ${groups.length}, best first.`],
+    filteredLow: ['Nothing scores well with these filters', "Here's the best of what's left."],
+    nothing: ["Nothing's worth the drive this week", "Here's the best of what's left."],
+  }[state];
+  const { weather, weatherAt, errors } = data;
+  const loading = finished < started;
+  fill($('headline'),
+    el('h2', { tabIndex: -1 }, title),
+    text && el('p', {}, text),
+    errors.weather && problem(errors.weather.message
+      + (weather ? ` Using weather from ${agoText(weatherAt, now)}.` : '')),
+    errors.weather && button('retry', loading ? 'Retrying…' : 'Retry', load),
+    ['noMatch', 'filteredLow'].includes(state) ? button('clear', 'Clear filters', clearFilters) : null);
+}
+
+function drawReview(now) {
+  const done = trips.trips().filter(t => logged.has(t.id));
+  const rows = [...trips.toReview(now), ...done.map(t => ({ ...logged.get(t.id), caught: t.caught }))]
+    .sort((a, b) => b.start - a.start || b.score - a.score || a.id.localeCompare(b.id));
+  $('review').hidden = !rows.length;
+  fill($('review-list'),
+    notSaved(),
+    el('ul', {}, rows.slice(0, showAllReviews ? rows.length : 5).map(pick => {
+      const place = `${waterName(pick.waterCode)}: ${fishName(pick.speciesId)}`, time = windowText(pick, now);
+      const name = `${place}, ${time}`;
+      const log = caught => () => {
+        logged.set(pick.id, pick);
+        trips.log(pick.id, caught);
+        draw();
+        $(`undo-${pick.id}`)?.focus();
+      };
+      const undo = () => {
+        trips.undo(pick.id);
+        logged.delete(pick.id);
+        draw();
+        $(`caught-${pick.id}`)?.focus();
+      };
+      return el('li', {},
+        el('p', {}, el('strong', {}, place), el('br'), `${time}. ${pick.label}, score ${pick.score}.`),
+        pick.caught === undefined
+          ? [button(`caught-${pick.id}`, 'Caught fish', log(true), `Caught fish, ${name}`),
+            button(`nothing-${pick.id}`, 'Nothing', log(false), `Nothing, ${name}`)]
+          : [el('p', {}, el('strong', {}, `Logged: ${resultText(pick.caught)}`)),
+            button(`undo-${pick.id}`, 'Undo', undo, `Undo, ${name}`)]);
+    })),
+    rows.length > 5 && !showAllReviews
+      ? button('show-all', `Show all (${rows.length})`, () => { showAllReviews = true; draw(); }) : null);
+}
+
+function drawTrips(now) {
+  const { goCaught, goTotal, baseline } = trips.tally();
+  const all = trips.trips();
+  $('baseline').hidden = baseline !== undefined;
+  fill($('tally'),
+    notSaved(),
+    el('p', {}, (goTotal ? `Go picks: caught fish on ${goCaught} of ${goTotal}.` : 'No Go picks logged yet.')
+      + (baseline == null ? '' : ` Before the app: about ${baseline} of 10.`)));
+  $('trip-details').hidden = !all.length;
+  fill($('trip-title'), `All trips (${all.length})`);
+  fill($('trip-list'), all.map(trip => {
+    const { id, date, waterCode, speciesId, caught, pick } = trip;
+    const name = `${dateText(date)}, ${waterName(waterCode)}: ${fishName(speciesId)}`;
+    const ask = next => () => {
+      deleting = next;
+      draw();
+      $(next ? `keep-${id}` : `delete-${id}`)?.focus();
+    };
+    const remove = () => {
+      deleting = null;
+      trips.remove(id);
+      draw();
+    };
+    return el('li', {},
+      el('p', {}, `${name}. ${resultText(caught)}.${pick ? ` ${pick.label}, score ${pick.score}.` : ''}`),
+      deleting === id
+        ? [el('p', {}, "Delete this trip? This can't be undone."),
+          button(`yes-${id}`, 'Yes, delete', remove, `Yes, delete ${name}`),
+          button(`keep-${id}`, 'Keep', ask(null), `Keep ${name}`)]
+        : button(`delete-${id}`, 'Delete', ask(id), `Delete ${name}`));
+  }));
+  $('add-date').max = $('add-date').defaultValue = centralDate(now);
+}
+
+function drawUpdated(now) {
+  const { weather, weatherAt, rivers, dnr, errors } = data;
+  const riverText = ({ name, flowSite }) => {
+    const level = currentFlow(rivers.flow[flowSite] ?? [], now);
+    return level ? `${name}: level read ${agoText(level.time, now)}.`
+      : `${name}: River level unknown, check before you go.`;
+  };
+  const lines = finished ? [
+    errors.weather?.message,
+    weather && `Weather: updated ${agoText(weatherAt, now)}.`,
+    errors.rivers?.message,
+    ...WATERS.filter(w => w.flowSite).map(riverText),
+    errors.dnr?.message,
+    dnr ? dnrText(dnr.collected, now) : "The scores don't include DNR reports.",
+  ] : ['Loading…'];
+  fill($('updated'), lines.filter(Boolean).map(line => el('p', {}, line)));
+}
+
+function draw() {
+  const now = Date.now();
+  const { picks, notRecommended, alsoReported } = buildPicks({ ...data, now });
+  const groups = groupPicks(picks, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
+  const state = headline({ weather: data.weather, loading: finished < started, picks, groups });
+  const top = groups.slice(0, 5), more = groups.slice(5);
+
+  drawHeadline(state, groups, now);
+  fill($('cards'), top.map(g => card(g, now)));
+  $('more').hidden = !more.length;
+  fill($('more-title'), `More picks (${more.length})`);
+  fill($('more-cards'), more.map(g => card(g, now)));
+  trips.remember([...top, ...($('more').open ? more : [])].flatMap(shownIn), now);
+
+  // Without weather every water is listed as missing a forecast, which the headline already says.
+  $('not').hidden = !data.weather || !notRecommended.length;
+  fill($('not-title'), `Not recommended (${notRecommended.length})`);
+  fill($('not-list'), notRecommended.map(({ water, reason }) => el('li', {}, `${water.name}: ${reason}`)));
+  $('also').hidden = !alsoReported.length;
+  fill($('also-list'), alsoReported.map(({ water, name, rating, date }) =>
+    el('li', {}, `${water.name}: ${name}, ${rating} (${dateText(date)})`)));
+
+  drawReview(now);
+  drawTrips(now);
+  drawUpdated(now);
+}
+
+function saveFilters() {
+  trips.setFilters({ ...trips.filters(), ...Object.fromEntries(filterIds.map(id => [id, $(id).value])) });
+  draw();
+}
+
+function clearFilters() {
+  for (const id of filterIds) $(id).value = 'any';
+  saveFilters();
+}
+
+function refresh() {
+  if (document.hidden) return;
+  if (Date.now() - startedAt >= 15 * MIN) load();
+  else draw();
+}
+
+for (const [id, { name }] of Object.entries(SPECIES)) {
+  $('species').append(new Option(name, id));
+  $('add-species').append(new Option(name, id));
+}
+for (const { code, name } of WATERS) $('add-water').append(new Option(name, code));
+for (let n = 0; n <= 10; n++) $('baseline-count').append(new Option(n, n));
+
+const saved = trips.filters();
+for (const id of filterIds) {
+  $(id).value = saved[id] ?? 'any';
+  if ($(id).selectedIndex < 0) $(id).value = 'any';
+  $(id).onchange = saveFilters;
+}
+
+// Already opened from the home screen, or told not to ask again.
+$('home').hidden = saved.homeDone === true || matchMedia('(display-mode: standalone)').matches;
+$('home-done').onclick = () => {
+  trips.setFilters({ ...trips.filters(), homeDone: true });
+  $('home').hidden = true;
+  $('picks').querySelector('h2').focus({ preventScroll: true });
+};
+
+function answerBaseline(n) {
+  trips.setBaseline(n);
+  draw();
+  $('picks').querySelector('h2').focus({ preventScroll: true });
+}
+$('baseline-form').onsubmit = event => {
+  event.preventDefault();
+  answerBaseline(Number($('baseline-count').value));
+};
+$('baseline-skip').onclick = () => answerBaseline(null);
+
+$('more').ontoggle = draw;
+
+$('add').onsubmit = event => {
+  event.preventDefault();
+  const { ok, message } = trips.add({
+    date: $('add-date').value, waterCode: $('add-water').value,
+    speciesId: $('add-species').value, caught: $('add-result').value === 'caught',
+  });
+  if (ok) $('add').reset();
+  $('add-message').textContent = ok ? 'Trip added.' : message;
+  draw();
+};
+
+$('copy').onclick = async () => {
+  const text = trips.exportText();
+  let copied = true;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    copied = false;
+  }
+  $('copy-message').textContent = copied ? 'Copied.' : "Couldn't copy by itself. Copy the text below.";
+  $('copy-fallback').hidden = copied;
+  $('copy-text').value = copied ? '' : text;
+  if (!copied) $('copy-text').select();
+};
+
+$('restore').onsubmit = event => {
+  event.preventDefault();
+  const { ok, message } = trips.restore($('restore-text').value);
+  if (ok) $('restore-text').value = '';
+  $('restore-message').textContent = message;
+  draw();
+};
+
+document.addEventListener('visibilitychange', refresh);
+setInterval(refresh, 5 * MIN);
+load();
