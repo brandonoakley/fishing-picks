@@ -98,9 +98,9 @@ test('lure boundaries at 10C and 20C, and bass topwater only at dawn and dusk', 
   assert.match(lureFor('bass', 25, 'night'), /worm/i);
 });
 test('waters table is consistent', () => {
-  assert.equal(WATERS.length, 12);
-  assert.equal(new Set(WATERS.map(w => w.code)).size, 12);
-  assert.deepEqual(WATERS.filter(w => w.reported).map(w => w.code), ['MAC52', 'PLC57', 'COR52', 'RCR57', 'RIR52']);
+  assert.equal(WATERS.length, 13);
+  assert.equal(new Set(WATERS.map(w => w.code)).size, 13);
+  assert.deepEqual(WATERS.filter(w => w.reported).map(w => w.code), ['MAC52', 'PLC57', 'COR52', 'RCR57', 'RIR52', 'RWR53']);
   assert.deepEqual(WATERS.filter(w => w.tau === 14).map(w => w.code), ['MAC52', 'PLC57', 'PPF57']);
   for (const w of WATERS) for (const id of Object.keys(w.fish)) assert.ok(SPECIES[id], `${w.code} ${id}`);
 });

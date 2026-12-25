@@ -21,7 +21,7 @@ function weather({ c = 25, hour = () => ({}) } = {}) {
 const steady = (cfs, time = NOW) => range(-30, 1, n => ({ time: time + n * H, cfs }));
 const rivers = (over = {}) => ({
   readings: { '05464420': [{ c: 24, time: NOW - H }] },
-  flow: { '05464500': steady(5000), '05453520': steady(2000) }, ...over,
+  flow: { '05464500': steady(5000), '05453520': steady(2000), '05421740': steady(1200) }, ...over,
 });
 const dnr = (code, entry) => ({ collected: '2026-07-15T12:00:00Z',
   waters: { [code]: { ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: null, fish: [], ...entry } } });
@@ -218,7 +218,7 @@ test('rising water changes and explains river scores only', () => {
 test('cold lakes without a current ice report get no picks, and rivers warn first', () => {
   const hour = () => ({ gustMph: 35 });
   const result = build({ weather: weather({ c: 1, hour }), rivers: null });
-  assert.deepEqual([...new Set(result.picks.map(p => p.water.code))], ['RCR57', 'RIR52']);
+  assert.deepEqual([...new Set(result.picks.map(p => p.water.code))], ['RCR57', 'RIR52', 'RWR53']);
   assert.match(refused(result, 'MAC52'), /^Ice is possible/);
   assert.deepEqual(today(result, 'RCR57', 'walleye').warnings, ['Ice is possible. Stay off it.', RIVER, 'Gusts up to 35 mph']);
 });

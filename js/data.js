@@ -31,6 +31,9 @@ export const WATERS = [
   river('RCR57', 'Cedar River', { catfish: .85, walleye: .85, bass: .65, bluegill: .65 },
     { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
   river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 }, { flowSite: '05453520', highCfs: 6100 }),
+  // Troy Mills to Oxford Junction
+  river('RWR53', 'Wapsipinicon River', { walleye: .85, catfish: .85, bass: .65, crappie: .65, bluegill: .65 },
+    { flowSite: '05421740', highCfs: 3990 }),
   lake('KEP52', 'Kent Park Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }),
   lake('PPF57', 'Prairie Park Fishery', { bluegill: .85, crappie: .85, bass: .85, catfish: .65, walleye: .65 }, { tau: 14 }),
   lake('ROG06', 'Rodgers Park Lake', { crappie: .65, bluegill: .65, bass: .65, catfish: .65 }),

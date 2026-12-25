@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { parseReport, run } from '../scripts/fetch-dnr.mjs';
 
 const page = (name) => readFileSync(new URL(`fixtures/${name}.html`, import.meta.url), 'utf8');
-const linn = page('linn'), johnson = page('johnson'), headings = page('headings');
+const linn = page('linn'), johnson = page('johnson'), jones = page('jones'), headings = page('headings');
 
 test('Linn page', () => {
   const r = parseReport(linn);
@@ -30,6 +30,12 @@ test('Johnson page', () => {
   assert.deepEqual(r.RIR52.fish.map((f) => [f.code, f.rating, f.date]),
     [['WAE', 'Fair', '2026-12-16'], ['WHB', 'Fair', '2026-12-16']]);
   assert.deepEqual(r.COR52.fish, []);
+});
+
+test('Jones page', () => {
+  assert.deepEqual(parseReport(jones), { RWR53: { name: 'Wapsipinicon River (Troy Mills to Oxford Junction)',
+    ice: 'None', ramp: 'Useable', waterTempF: null, comment: null, date: '2026-12-16', fish: [{ code: 'WAE', name: 'Walleye',
+      rating: 'Fair', comment: 'Use a jig tipped with a soft plastic or minnow.', date: '2026-12-16' }] } });
 });
 
 test('h6 species, unsure rating, temperature, blanks and entities', () => {
@@ -107,26 +113,35 @@ const out = () => {
 };
 const serve = (...bodies) => async () => new Response(bodies.shift());
 
-test('saves merged waters, Linn then Johnson, and reports the missing', async (t) => {
+test('saves merged waters, Linn, Johnson, then Jones, and reports the missing', async (t) => {
   const log = t.mock.method(console, 'log', () => {});
   const { dir, file } = out();
   const urls = [];
-  // one water dropped from each county, and no ice line on the remaining Linn water
+  // one water dropped from Linn and Johnson, and no ice line on the remaining Linn water
   const pages = serve(linn.slice(0, linn.indexOf('LakeDetails/PLC57')).replace(/.*Ice Condition.*\n/, ''),
-    johnson.slice(0, johnson.indexOf('LakeDetails/MAC52')));
+    johnson.slice(0, johnson.indexOf('LakeDetails/MAC52')), jones);
   await run((url, options) => {
     urls.push(url);
     assert.equal(options.headers['User-Agent'], 'fishing-picks');
     assert.ok(options.signal);
     return pages();
   }, file);
-  assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52']);
+  assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52', '?County=53']);
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   assert.ok(!Number.isNaN(Date.parse(saved.collected)));
-  assert.deepEqual(Object.keys(saved.waters), ['RCR57', 'COR52', 'RIR52']);
+  assert.deepEqual(Object.keys(saved.waters), ['RCR57', 'COR52', 'RIR52', 'RWR53']);
   assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]),
     ['Missing: MAC52, PLC57', 'No ice condition: RCR57']);
   assert.deepEqual(readdirSync(dir), ['dnr.json']);
+});
+
+// The Wapsipinicon is the only water we use there, so a week without its report must not hold up the others.
+test('an empty Jones page still saves the other counties', async (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  const { file } = out();
+  await run(serve(linn, johnson, '<p></p>'), file);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).waters), ['RCR57', 'PLC57', 'COR52', 'RIR52', 'MAC52']);
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]), ['Missing: RWR53']);
 });
 
 for (const [why, fetchFn, message] of [
@@ -137,6 +152,7 @@ for (const [why, fetchFn, message] of [
   ['only Johnson empty', serve(linn, '<p></p>'), /County 52: found none/],
   ['only Linn empty', serve('<p></p>', johnson), /County 57: found none/],
   ['Linn page holding only Johnson waters', serve(johnson, johnson), /County 57: found none/],
+  ['changed Jones markup', serve(linn, johnson, jones.replace('Ramp Condition:', 'Ramp:')), /RWR53/],
   ['changed fish markup', serve(linn, johnson.replaceAll('</a> - ', '</a></b> - ')), /RIR52/],
 ]) {
   test(`${why} leaves the old file alone`, async () => {

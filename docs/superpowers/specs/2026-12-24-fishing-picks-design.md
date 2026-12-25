@@ -105,6 +105,7 @@ All are roughly within 45 minutes of Cedar Rapids. Species come from the DNR's p
 | Coralville Reservoir (COR52) | catfish 1.0, largemouth 0.85, crappie 0.65, bluegill 0.65, walleye 0.65 | boat | yes |
 | Cedar River, La Porte City to Cedar Rapids (RCR57) | catfish 0.85, walleye 0.85, largemouth 0.65, bluegill 0.65 | shore | yes |
 | Iowa River below Coralville Dam (RIR52) | walleye 0.85, catfish 0.65 | shore | yes |
+| Wapsipinicon River, Troy Mills to Oxford Junction (RWR53) | walleye 0.85, catfish 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
 | Kent Park Lake (KEP52) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65 | shore, boat | no |
 | Prairie Park Fishery (PPF57) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65, walleye 0.65 | shore, boat | no |
 | Rodgers Park Lake (ROG06) | crappie, bluegill, largemouth, catfish: all 0.65 | shore, boat | no |
@@ -113,11 +114,11 @@ All are roughly within 45 minutes of Cedar Rapids. Species come from the DNR's p
 | Seminole Valley Park Lakes (SVP57) | crappie, bluegill, largemouth, catfish: all 0.65 | shore | no |
 | Mount Vernon Quarry (MVQ57) | bluegill, largemouth, catfish: all 0.65 | shore | no |
 
-Abundance is a judgment from DNR summaries. The Macbride, Pleasant Creek and Coralville summaries are from September 2026; Kent Park and Prairie Park are from 2019. Waters with no summary use 0.65. River abundance is the weakest, since the DNR has no species page for the rivers.
+Abundance is a judgment from DNR summaries. The Macbride, Pleasant Creek and Coralville summaries are from September 2026; Kent Park and Prairie Park are from 2019. Waters with no summary use 0.65. River abundance is the weakest: the DNR's river pages have only short summaries, from 2016 (Cedar, Wapsipinicon) and 2019 (Iowa).
 
 **Other fish.** When a DNR report mentions a species the app doesn't score, such as wiper, white bass or musky, the water shows "DNR also reports: wiper, Fair." These don't get a score because we have no feeding data good enough to support one.
 
-The Wapsipinicon has a live gauge, but we found no DNR species list for it, so it's left out for now.
+The Wapsipinicon was added on December 24, 2026. Its DNR reports are on the Jones County page. Smallmouth bass and northern pike are two of its best fish, but they aren't scored. The stretch above Troy Mills is left out.
 
 ## How the score works
 
@@ -209,7 +210,7 @@ These warn or block; they don't change the score. A blocked window is skipped an
 
 | Check | What happens |
 |---|---|
-| River flow above its 10-year 90th percentile: 15,100 cfs on the Cedar at Cedar Rapids, 6,100 cfs on the Iowa below the dam | Blocked for the next 48 hours: "River is very high." Later days show "Very high now, check again before you go." |
+| River flow above its 10-year 90th percentile: 15,100 cfs on the Cedar at Cedar Rapids, 6,100 cfs on the Iowa below the dam, 3,990 cfs on the Wapsipinicon near Anamosa | Blocked for the next 48 hours: "River is very high." Later days show "Very high now, check again before you go." |
 | Flow up more than 25% in 24 hours | Warning: "Rising fast" |
 | Thunderstorms forecast in any hour of the window | Blocked: "Lightning risk" |
 | Gusts of 30 mph or more, up to the hour that ends the window | Warning; blocked for boat-only waters |
@@ -266,11 +267,11 @@ These are builder-facing calls, made on the owner's behalf:
 
 - **Page:** plain HTML, CSS and JavaScript, with no framework. It reads weather and rivers live each time it opens.
 - **Weather:** Open-Meteo only, replacing the National Weather Service source discussed earlier. One request covers past and forecast temperature, cloud, wind, storms, sunrise and sunset, with no key. It's free for non-commercial use.
-- **Rivers:** the new USGS service, `api.waterdata.usgs.gov`. The older `waterservices.usgs.gov` closes on February 22, 2027, so don't use it. Flow comes from 05464500 (Cedar) and 05453520 (Iowa). Palo returns more than one temperature series, and one is blank and out of date, so take the newest reading that has a value.
-- **Daily helper:** a scheduled GitHub Actions job runs one script each morning. It requests the DNR's Linn and Johnson county report pages, pulls out ratings, dates, comments, ice and ramp conditions, and saves one data file beside the page.
+- **Rivers:** the new USGS service, `api.waterdata.usgs.gov`. The older `waterservices.usgs.gov` closes on February 22, 2027, so don't use it. Flow comes from 05464500 (Cedar), 05453520 (Iowa) and 05421740 (Wapsipinicon). Palo returns more than one temperature series, and one is blank and out of date, so take the newest reading that has a value.
+- **Daily helper:** a scheduled GitHub Actions job runs one script each morning. It requests the DNR's Linn, Johnson and Jones county report pages, pulls out ratings, dates, comments, ice and ramp conditions, and saves one data file beside the page.
 - **Hosting:** GitHub Pages, which is free. Free hosting needs a public repository, so the page, code and collected DNR reports would all be public. Trips are never sent there, and nothing personal goes in the repository.
 
-The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57` (Linn) and `County=52` (Johnson). Each water is a heading linking to `LakeDetails/<code>` or, for rivers, `RiverStreamDetails/<code>`. Each species is a line such as "Black Crappie - Slow" followed by a comment that usually ends "Last updated on 12/22/2026".
+The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57` (Linn), `County=52` (Johnson) and `County=53` (Jones). The Wapsipinicon is the only water used from the Jones page, so a week without its report doesn't fail the run. Each water is a heading linking to `LakeDetails/<code>` or, for rivers, `RiverStreamDetails/<code>`. Each species is a line such as "Black Crappie - Slow" followed by a comment that usually ends "Last updated on 12/22/2026".
 
 **Test first:** whether the DNR site accepts requests from GitHub's servers. We've only tried it from the owner's computer. If it's refused, stop and come back to the owner; don't work around it.
 
@@ -309,7 +310,7 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 1. Score tests: each species at known temperatures and windows; the report blend at 0, 10 and 21 days old; a Good report never lowering a score; no result outside 0-100.
 2. Season check for a moderate-abundance water with no report. At 25°C, catfish at night scores over 65 but is Maybe, and at midday is under 45. At 1°C, every species is Stay home. Over a year of real weather, there's no Go at all without reports or when every report is Slow.
 3. Sensor rejection: with Palo missing, a Vinton reading of 8.9°C against an estimate of 1°C is ignored.
-4. DNR reader tests against saved copies of both county pages, including a water with no fish reports, a blank temperature and an unknown rating.
+4. DNR reader tests against saved copies of the county pages, including a water with no fish reports, a blank temperature and an unknown rating.
 5. Each failure in "When something fails," simulated.
 6. Every row of the ice table, for a lake and a river, including a status that turns 14 days old during the week, and a thaw followed by a refreeze.
 7. A pick shown on Saturday can still be logged on Sunday with Saturday's score, and copied trips restore exactly.

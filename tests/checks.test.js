@@ -135,6 +135,7 @@ test('a very high river is blocked through 48 hours, then warns', () => {
   assert.deepEqual(river({ cfs: 15101, hoursAhead: 49 }), { ...CLEAR, warnings: [HIGH] });
   assert.deepEqual(river({ cfs: 15100 }), CLEAR);
   assert.equal(river({ water: iowa, cfs: 6101 }).blocked, 'River is very high');
+  assert.equal(river({ water: water('RWR53'), cfs: 3991 }).blocked, 'River is very high');
 });
 test('rising more than 25% warns, only within 48 hours', () => {
   assert.deepEqual(river({ changePct: 26, hoursAhead: 48 }), { ...CLEAR, warnings: ['Rising fast.'] });
