@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { windowText, tempText, agoText, dateText, centralDate, dnrText, headline, mergeLoad } from '../js/format.js';
+import {
+  windowText, tempText, agoText, dateText, centralDate, dnrText, headline, isUpdating, notices, reviewRows, mergeLoad,
+} from '../js/format.js';
 
 const MIN = 60e3, H = 60 * MIN, D = 24 * H;
 const at = iso => Date.parse(iso);
@@ -35,8 +37,8 @@ test('a window on the same Central day says Today', () => {
 });
 
 test('temperatures', () => {
-  assert.equal(tempText(20, false), 'about 68F (estimated)');
-  assert.equal(tempText(20, true), '68F (measured)');
+  assert.equal(tempText(20, false), 'about 68°F (estimated)');
+  assert.equal(tempText(20, true), '68°F (measured)');
 });
 
 test('ages', () => {
@@ -69,8 +71,49 @@ test('headline state', () => {
   assert.equal(state([go], []), 'noMatch');
   assert.equal(state([go, poor], [poor]), 'filteredLow');
   assert.equal(state([poor], [poor]), 'nothing');
+  assert.equal(state([poor], [poor], { unchecked: 3 }), 'nothingChecked');
+  assert.equal(state([go, poor], [poor], { unchecked: 3 }), 'filteredLow');
   assert.equal(state([maybe, poor], [maybe, poor]), 'good');
   assert.equal(state([go], [go], { loading: true }), 'good');
+});
+
+test('notices by the headline', () => {
+  const errors = {
+    weather: new Error('No weather.'), rivers: new Error('No rivers.'), dnr: new Error('DNR reports could not be read.'),
+  };
+  const shown = over => notices({
+    weather: {}, weatherAt: FRIDAY, dnr: {}, errors: {}, loading: false, unchecked: 0, now: FRIDAY + 8 * H, ...over });
+  assert.deepEqual(shown(), []);
+  assert.deepEqual(shown({ unchecked: 2 }), ['Forecast is missing for some times.']);
+  assert.deepEqual(shown({ loading: true }), ['Updating. These picks use weather from 8 hours ago.']);
+  assert.deepEqual(shown({ loading: true, errors: { weather: errors.weather } }),
+    ['Updating. These picks use weather from 8 hours ago.']);
+  assert.deepEqual(shown({ errors: { weather: errors.weather } }), ['No weather. Using weather from 8 hours ago.']);
+  assert.deepEqual(shown({ weather: null, errors: { weather: errors.weather } }), ['No weather.']);
+  assert.deepEqual(shown({ errors: { rivers: errors.rivers, dnr: errors.dnr } }),
+    ['No rivers.', 'DNR reports could not be read.']);
+  assert.deepEqual(shown({ dnr: null, errors: { dnr: errors.dnr } }),
+    ["DNR reports could not be read. Ramp closures and DNR ice reports aren't included."]);
+  assert.deepEqual(shown({ weather: null, dnr: null, loading: true }), []); // the first load
+});
+
+test('picks are updating while a load runs on weather 15 minutes old or more', () => {
+  const updating = (age, over) =>
+    isUpdating({ weather: {}, weatherAt: FRIDAY - age, loading: true, now: FRIDAY, ...over });
+  assert.equal(updating(15 * MIN), true);
+  assert.equal(updating(15 * MIN - 1), false);
+  assert.equal(updating(8 * H, { loading: false }), false);
+  assert.equal(updating(8 * H, { weather: null }), false);
+});
+
+test('review rows: newest first, logged ones keep their place and leave after 3 days', () => {
+  const row = (id, start, score) => ({ id, start, score });
+  const a = row('a', FRIDAY - H, 70), b = row('b', FRIDAY - H, 80), old = row('old', FRIDAY - 3 * D, 90);
+  const logged = new Map([['b', b], ['old', old], ['undone', row('undone', FRIDAY, 50)]]);
+  const trips = [{ id: 'b', caught: true }, { id: 'old', caught: false }, { id: 'other', caught: true }];
+  const rows = now => reviewRows({ waiting: [a], logged, trips, now });
+  assert.deepEqual(rows(FRIDAY), [{ ...b, caught: true }, a, { ...old, caught: false }]);
+  assert.deepEqual(rows(FRIDAY + 1), [{ ...b, caught: true }, a]);
 });
 
 test('a failed refresh keeps the last good data and its age', () => {

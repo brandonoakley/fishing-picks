@@ -1,4 +1,5 @@
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
+export const STALE = 15 * MIN;
 const timeZone = 'America/Chicago';
 
 // Swedish dates are written YYYY-MM-DD.
@@ -26,7 +27,7 @@ export function windowText({ start, end }, now) {
 
 export function tempText(c, measured) {
   const f = Math.round(c * 9 / 5 + 32);
-  return measured ? `${f}F (measured)` : `about ${f}F (estimated)`;
+  return measured ? `${f}°F (measured)` : `about ${f}°F (estimated)`;
 }
 
 export function agoText(time, now) {
@@ -47,14 +48,38 @@ export function dnrText(collected, now) {
   return `DNR reports: collected ${centralDate(time) === centralDate(now) ? 'today' : agoText(time, now)}.`;
 }
 
+export const worthIt = pick => pick.label !== 'Stay home';
+
 // picks are all of them; groups are what the filters leave, best first.
-export function headline({ weather, loading, picks, groups }) {
-  const worthIt = pick => pick.label !== 'Stay home';
+export function headline({ weather, loading, picks, groups, unchecked }) {
   if (!weather) return loading ? 'loading' : 'noWeather';
   if (!picks.length) return 'noPicks';
   if (!groups.length) return 'noMatch';
   if (worthIt(groups[0].best)) return 'good';
-  return picks.some(worthIt) ? 'filteredLow' : 'nothing';
+  if (picks.some(worthIt)) return 'filteredLow';
+  return unchecked ? 'nothingChecked' : 'nothing';
+}
+
+// The picks on screen are about to be replaced by ones from newer weather.
+export const isUpdating = ({ weather, weatherAt, loading, now }) =>
+  weather !== null && loading && now - weatherAt >= STALE;
+
+export function notices({ weather, weatherAt, dnr, errors, loading, unchecked, now }) {
+  const age = agoText(weatherAt, now);
+  return [
+    isUpdating({ weather, weatherAt, loading, now }) ? `Updating. These picks use weather from ${age}.`
+      : errors.weather && errors.weather.message + (weather ? ` Using weather from ${age}.` : ''),
+    errors.rivers?.message,
+    errors.dnr && errors.dnr.message + (dnr ? '' : " Ramp closures and DNR ice reports aren't included."),
+    unchecked > 0 && 'Forecast is missing for some times.',
+  ].filter(Boolean);
+}
+
+// Picks waiting for a result, plus those logged since the page opened (by id), so they can be undone.
+export function reviewRows({ waiting, logged, trips, now }) {
+  const done = trips.filter(t => logged.has(t.id)).map(t => ({ ...logged.get(t.id), caught: t.caught }));
+  return [...waiting, ...done.filter(p => now - p.start <= 3 * DAY)]
+    .sort((a, b) => b.start - a.start || b.score - a.score || a.id.localeCompare(b.id));
 }
 
 // Whatever failed to load keeps its last good data. River readings carry their own times.

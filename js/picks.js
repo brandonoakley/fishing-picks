@@ -4,6 +4,7 @@ import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed } 
 import { iceRule, windowChecks } from './checks.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
+const NO_FORECAST = 'Forecast is missing';
 
 // Swedish dates are written YYYY-MM-DD.
 const central = new Intl.DateTimeFormat('sv', { timeZone: 'America/Chicago' });
@@ -112,6 +113,7 @@ export function buildPicks({ weather, rivers, dnr, now }) {
     };
   });
   const picks = [], notRecommended = [], alsoReported = [];
+  let unchecked = 0;
 
   for (const water of WATERS) {
     const entry = dnr?.waters?.[water.code];
@@ -137,8 +139,9 @@ export function buildPicks({ weather, rivers, dnr, now }) {
       const checks = windowChecks({ water, cfs, changePct, hoursAhead, hours, ramp: entry?.ramp });
       // Known dangers come first, so a missing forecast can't hide one.
       const refusal = (ice.allow || ice.unknown ? null : ice.note) ?? checks.blocked
-        ?? (checked && !ice.unknown ? null : 'Forecast is missing');
+        ?? (checked && !ice.unknown ? null : NO_FORECAST);
       if (refusal) {
+        if (refusal === NO_FORECAST) unchecked++;
         refusals.push(refusal);
         continue;
       }
@@ -161,9 +164,9 @@ export function buildPicks({ weather, rivers, dnr, now }) {
         });
       }
     }
-    if (!allowed) notRecommended.push({ water, reason: mostFrequent(refusals) ?? 'Forecast is missing' });
+    if (!allowed) notRecommended.push({ water, reason: mostFrequent(refusals) ?? NO_FORECAST });
   }
-  return { picks, notRecommended, alsoReported };
+  return { picks, notRecommended, alsoReported, unchecked };
 }
 
 const isWeekend = time => new Date(dateOf(time)).getUTCDay() % 6 === 0;

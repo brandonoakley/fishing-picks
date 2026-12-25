@@ -62,6 +62,23 @@ test('without weather there are no picks, and every water says so', () => {
   assert.ok(notRecommended.every(n => n.reason === 'Forecast is missing'));
 });
 
+test('unchecked counts only the windows refused for a missing forecast', () => {
+  const refusedAt = (blank, over = {}) => build({
+    weather: weather({ hour: n => ({ ...over, ...(blank(n) ? { cloud: null } : {}) }) }) }).unchecked;
+  assert.equal(build().unchecked, 0);
+  assert.equal(build({ weather: null }).unchecked, 0);
+  assert.equal(refusedAt(n => n === 34), WATERS.length); // 10 am tomorrow, inside one window
+  assert.equal(refusedAt(n => n === 34, { code: 95 }), 0); // lightning is the reason, not the gap
+});
+test('blank evenings hide the only good times, and unchecked says so', () => {
+  const evening = n => n % 24 >= 18;
+  const good = over => build({ weather: weather({ c: 5, ...over }) });
+  assert.equal(Math.max(...good().picks.map(p => p.score)), 53);
+  const { picks, unchecked } = good({ hour: n => (evening(n) ? { cloud: null } : {}) });
+  assert.ok(picks.length && picks.every(p => p.label === 'Stay home'));
+  assert.ok(unchecked > 0);
+});
+
 test('without river data, the Cedar uses an estimate and warns', () => {
   for (const none of [null, { readings: {}, flow: {} }]) {
     const cedar = at(build({ rivers: none }), 'RCR57');

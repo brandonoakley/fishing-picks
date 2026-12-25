@@ -38,7 +38,7 @@ select, input, textarea { display: block; width: 100%; margin-top: .25rem; font-
 select { padding: .5rem; }
 button { margin: 0 .5rem .5rem 0; font-weight: 700; border-color: var(--text); }
 summary { min-height: 2.75rem; padding: .6rem 0; font-weight: 700; cursor: pointer; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .75rem; margin-top: .75rem; }
+.fields { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0 .75rem; margin-top: .75rem; }
 .fields label:last-child { grid-column: 1 / -1; }
 .ask { margin-top: .75rem; border: 2px solid var(--line); border-radius: .5rem; padding: .6rem .75rem 0; }
 .ask select { display: inline-block; width: auto; margin: 0 .5rem .5rem 0; }

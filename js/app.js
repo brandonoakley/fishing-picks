@@ -3,7 +3,10 @@ import { loadAll } from './sources.js';
 import { buildPicks, groupPicks } from './picks.js';
 import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
-import { windowText, tempText, agoText, dateText, centralDate, dnrText, headline, mergeLoad } from './format.js';
+import {
+  STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
+  worthIt, headline, isUpdating, notices, reviewRows, mergeLoad,
+} from './format.js';
 
 const MIN = 60e3;
 const $ = id => document.getElementById(id);
@@ -39,6 +42,7 @@ let data = { weather: null, weatherAt: null, rivers: { readings: {}, flow: {} },
 let started = 0, finished = 0, startedAt = 0; // loads, numbered in the order they began
 let showAllReviews = false;
 let deleting = null; // the trip waiting for a yes
+let copied = null; // the text last copied or offered for copying
 
 const waterName = code => WATERS.find(w => w.code === code)?.name ?? code;
 const fishName = id => Object.hasOwn(SPECIES, id) ? SPECIES[id].name : id;
@@ -59,7 +63,6 @@ async function load() {
   draw();
 }
 
-const worthIt = pick => pick.label !== 'Stay home';
 const shownIn = ({ best, also }) => [best, ...also.filter(worthIt)];
 
 function alsoGood(pick, best, now) {
@@ -85,7 +88,7 @@ function card(group, now) {
     el('p', {}, `Confidence: ${best.confidence}`));
 }
 
-function drawHeadline(state, groups, now) {
+function drawHeadline(state, groups, unchecked, loading, now) {
   const count = Math.min(5, groups.length);
   const [title, text] = {
     loading: ['Loading…', 'Getting weather, rivers and DNR reports.'],
@@ -95,26 +98,22 @@ function drawHeadline(state, groups, now) {
     good: ['Best picks', `Showing ${count} of ${groups.length}, best first.`],
     filteredLow: ['Nothing scores well with these filters', "Here's the best of what's left."],
     nothing: ["Nothing's worth the drive this week", "Here's the best of what's left."],
+    nothingChecked: ['Nothing good in the times we could check', "Here's the best of what's left."],
   }[state];
-  const { weather, weatherAt, errors } = data;
-  const loading = finished < started;
   fill($('headline'),
     el('h2', { tabIndex: -1 }, title),
     text && el('p', {}, text),
-    errors.weather && problem(errors.weather.message
-      + (weather ? ` Using weather from ${agoText(weatherAt, now)}.` : '')),
-    errors.weather && button('retry', loading ? 'Retrying…' : 'Retry', load),
+    notices({ ...data, loading, unchecked, now }).map(problem),
+    Object.keys(data.errors).length ? button('retry', loading ? 'Retrying…' : 'Retry', retry) : null,
     ['noMatch', 'filteredLow'].includes(state) ? button('clear', 'Clear filters', clearFilters) : null);
 }
 
 function drawReview(now) {
-  const done = trips.trips().filter(t => logged.has(t.id));
-  const rows = [...trips.toReview(now), ...done.map(t => ({ ...logged.get(t.id), caught: t.caught }))]
-    .sort((a, b) => b.start - a.start || b.score - a.score || a.id.localeCompare(b.id));
+  const rows = reviewRows({ waiting: trips.toReview(now), logged, trips: trips.trips(), now });
   $('review').hidden = !rows.length;
   fill($('review-list'),
     notSaved(),
-    el('ul', {}, rows.slice(0, showAllReviews ? rows.length : 5).map(pick => {
+    el('ul', {}, rows.slice(0, showAllReviews ? rows.length : 2).map(pick => {
       const place = `${waterName(pick.waterCode)}: ${fishName(pick.speciesId)}`, time = windowText(pick, now);
       const name = `${place}, ${time}`;
       const log = caught => () => {
@@ -137,7 +136,7 @@ function drawReview(now) {
           : [el('p', {}, el('strong', {}, `Logged: ${resultText(pick.caught)}`)),
             button(`undo-${pick.id}`, 'Undo', undo, `Undo, ${name}`)]);
     })),
-    rows.length > 5 && !showAllReviews
+    rows.length > 2 && !showAllReviews
       ? button('show-all', `Show all (${rows.length})`, () => { showAllReviews = true; draw(); }) : null);
 }
 
@@ -172,7 +171,13 @@ function drawTrips(now) {
           button(`keep-${id}`, 'Keep', ask(null), `Keep ${name}`)]
         : button(`delete-${id}`, 'Delete', ask(id), `Delete ${name}`));
   }));
-  $('add-date').max = $('add-date').defaultValue = centralDate(now);
+  $('add-date').max = centralDate(now);
+  if (!['add-water', 'add-species', 'add-result'].some(id => $(id).value)) $('add-date').defaultValue = centralDate(now);
+  if (copied !== null && copied !== trips.exportText()) {
+    copied = null;
+    $('copy-message').textContent = $('copy-text').value = '';
+    $('copy-fallback').hidden = true;
+  }
 }
 
 function drawUpdated(now) {
@@ -194,18 +199,20 @@ function drawUpdated(now) {
 }
 
 function draw() {
-  const now = Date.now();
-  const { picks, notRecommended, alsoReported } = buildPicks({ ...data, now });
+  const now = Date.now(), loading = finished < started;
+  const { picks, notRecommended, alsoReported, unchecked } = buildPicks({ ...data, now });
   const groups = groupPicks(picks, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
-  const state = headline({ weather: data.weather, loading: finished < started, picks, groups });
+  const state = headline({ weather: data.weather, loading, picks, groups, unchecked });
   const top = groups.slice(0, 5), more = groups.slice(5);
 
-  drawHeadline(state, groups, now);
+  drawHeadline(state, groups, unchecked, loading, now);
   fill($('cards'), top.map(g => card(g, now)));
   $('more').hidden = !more.length;
   fill($('more-title'), `More picks (${more.length})`);
   fill($('more-cards'), more.map(g => card(g, now)));
-  trips.remember([...top, ...($('more').open ? more : [])].flatMap(shownIn), now);
+  if (!isUpdating({ ...data, loading, now })) {
+    trips.remember([...top, ...($('more').open ? more : [])].flatMap(shownIn), now);
+  }
 
   // Without weather every water is listed as missing a forecast, which the headline already says.
   $('not').hidden = !data.weather || !notRecommended.length;
@@ -230,9 +237,13 @@ function clearFilters() {
   saveFilters();
 }
 
+function retry() {
+  if (finished === started) load();
+}
+
 function refresh() {
   if (document.hidden) return;
-  if (Date.now() - startedAt >= 15 * MIN) load();
+  if (Date.now() - startedAt >= STALE) load();
   else draw();
 }
 
@@ -284,16 +295,18 @@ $('add').onsubmit = event => {
 
 $('copy').onclick = async () => {
   const text = trips.exportText();
-  let copied = true;
+  let worked = true;
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    copied = false;
+    worked = false;
   }
-  $('copy-message').textContent = copied ? 'Copied.' : "Couldn't copy by itself. Copy the text below.";
-  $('copy-fallback').hidden = copied;
-  $('copy-text').value = copied ? '' : text;
-  if (!copied) $('copy-text').select();
+  copied = text;
+  $('copy-message').textContent = worked ? 'Copied.' : "Couldn't copy by itself. Copy the text below.";
+  $('copy-fallback').hidden = worked;
+  $('copy-text').value = worked ? '' : text;
+  if (!worked) $('copy-text').select();
+  draw(); // trips may have changed while the browser was asked
 };
 
 $('restore').onsubmit = event => {
