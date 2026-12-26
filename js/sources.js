@@ -12,8 +12,9 @@ const COLDEST_C = -5;
 const MESSAGES = {
   weather: "Couldn't get the forecast. Check your signal, then tap Retry.", rivers: "Couldn't get river levels.", dnr: "Couldn't get the DNR reports.",
 };
-const TEMP_SITES = WATERS.flatMap(w => w.tempSites ?? []);
-const FLOW_SITES = WATERS.flatMap(w => w.flowSite ?? []);
+// Two waters can share a gauge, so ask for each only once.
+const TEMP_SITES = [...new Set(WATERS.flatMap(w => w.tempSites ?? []))];
+const FLOW_SITES = [...new Set(WATERS.flatMap(w => w.flowSite ?? []))];
 
 function parseWeather({ daily, hourly }, now) {
   // shortcut: every day is 24 hours from the last, so around clock changes a night can end an hour off;

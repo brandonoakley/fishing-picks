@@ -76,15 +76,15 @@ export function parseReport(html) {
 
 export async function run(fetchFn, outPath) {
   const waters = {};
-  for (const county of [57, 52, 53, 28]) {
+  for (const county of [57, 52, 53, 28, 16, 48, 6]) {
     const res = await fetchFn(PAGE + county,
       { headers: { 'User-Agent': 'fishing-picks' }, signal: AbortSignal.timeout(30000) });
     if (res.status !== 200) throw new Error(`County ${county}: HTTP ${res.status}`);
     const found = parseReport(await res.text());
-    // Water codes end in their county number. A lone water may just have no report this week, so only
-    // a county with several can show that the page has changed.
+    // Linn and Johnson always have a report for at least one of their waters, so finding none means the page
+    // has changed. The other counties can go weeks without one. Water codes end in their county number.
     const expected = REPORTED.filter((code) => code.endsWith(county));
-    if (expected.length > 1 && !expected.some((code) => found[code])) {
+    if ([57, 52].includes(county) && !expected.some((code) => found[code])) {
       throw new Error(`County ${county}: found none of its expected waters`);
     }
     Object.assign(waters, found);

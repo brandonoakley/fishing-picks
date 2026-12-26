@@ -28,7 +28,10 @@ export const WATERS = [
   lake('MAC52', 'Lake Macbride', { crappie: 1, walleye: 1, bass: .85, bluegill: .65, catfish: .65 }, { tau: 14, reported: true }),
   lake('PLC57', 'Pleasant Creek Lake', { walleye: 1, bass: 1, bluegill: .85, crappie: .85, catfish: .85 }, { tau: 14, reported: true }),
   lake('COR52', 'Coralville Reservoir', { catfish: 1, bass: .85, crappie: .65, bluegill: .65, walleye: .65 }, { shore: false, reported: true }),
-  river('RCR57', 'Cedar River', { catfish: .85, walleye: .85, bass: .65, bluegill: .65 },
+  river('RCR57', 'Cedar River above Cedar Rapids', { catfish: .85, walleye: .85, bass: .65, bluegill: .65 },
+    { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
+  // To Moscow. The nearest gauge and sensors are all upstream, at or above Cedar Rapids.
+  river('RCR16', 'Cedar River below Cedar Rapids', { catfish: .85, walleye: .85, bass: .65, crappie: .65, bluegill: .65 },
     { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
   river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 }, { flowSite: '05453520', highCfs: 6100 }),
   // Troy Mills to Oxford Junction
@@ -37,6 +40,9 @@ export const WATERS = [
   // The nearest live gauge is upstream of Lake Delhi, at Manchester.
   river('RMR28', 'Maquoketa River below Delhi Dam', { walleye: 1, catfish: 1 },
     { flowSite: '05416900', highCfs: 608, rule: 'All bass are catch and release for about 4.5 miles below the dam.' }),
+  lake('IOW48', 'Iowa Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }, { tau: 14, reported: true }),
+  lake('HAN06', 'Hannen Lake', { bluegill: .85, bass: .85, crappie: .65, catfish: .65 }, { tau: 14, reported: true }),
+  lake('CEN53', 'Central Park Lake', { bluegill: .65, crappie: .65, bass: .65, catfish: .65 }, { reported: true }),
   lake('KEP52', 'Kent Park Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }),
   lake('PPF57', 'Prairie Park Fishery', { bluegill: .85, crappie: .85, bass: .85, catfish: .65, walleye: .65 }, { tau: 14 }),
   lake('DEL28', 'Lake Delhi', { crappie: 1, bass: .85, bluegill: .85, catfish: .65, walleye: .65 }),

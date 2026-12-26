@@ -97,7 +97,7 @@ test('the Cedar sensor is measured today and only starts the estimate for later 
   assert.equal(today(result, 'RCR57', 'catfish').c, 24);
   const tomorrow = at(result, 'RCR57').find(p => p.window.dayStart === TODAY + D);
   assert.ok(tomorrow.c > 24 && tomorrow.c < 25);
-  assert.ok(result.picks.every(p => p.water.code === 'RCR57' || !p.measured));
+  assert.deepEqual([...new Set(result.picks.filter(p => p.measured).map(p => p.water.code))], ['RCR57', 'RCR16']);
 });
 test('Palo beats Vinton, the newest reading counts, and a bad sensor is ignored', () => {
   const c = readings => today(build({ rivers: rivers({ readings }) }), 'RCR57', 'catfish').c;
@@ -218,7 +218,7 @@ test('rising water changes and explains river scores only', () => {
 test('cold lakes without a current ice report get no picks, and rivers warn first', () => {
   const hour = () => ({ gustMph: 35 });
   const result = build({ weather: weather({ c: 1, hour }), rivers: null });
-  assert.deepEqual([...new Set(result.picks.map(p => p.water.code))], ['RCR57', 'RIR52', 'RWR53', 'RMR28']);
+  assert.deepEqual([...new Set(result.picks.map(p => p.water.code))], ['RCR57', 'RCR16', 'RIR52', 'RWR53', 'RMR28']);
   assert.match(refused(result, 'MAC52'), /^Ice is possible/);
   assert.deepEqual(today(result, 'RCR57', 'walleye').warnings, ['Ice is possible. Stay off it.', RIVER, 'Gusts up to 35 mph']);
 });
@@ -570,7 +570,7 @@ test('boat and shore filters', () => {
   const codes = (result, access) => [...new Set(groupPicks(result.picks, { access }).map(g => g.lead.water.code))].sort();
   const closed = build({ dnr: dnr('PLC57', { ramp: 'Closed' }) });
   assert.equal(today(closed, 'PLC57', 'bass').shoreOnly, true);
-  assert.deepEqual(codes(closed, 'boat'), ['COR52', 'DEL28', 'KEP52', 'MAC52', 'PPF57', 'ROG06', 'SAL52']);
+  assert.deepEqual(codes(closed, 'boat'), ['CEN53', 'COR52', 'DEL28', 'HAN06', 'IOW48', 'KEP52', 'MAC52', 'PPF57', 'ROG06', 'SAL52']);
   assert.deepEqual(codes(closed, 'shore'), WATERS.map(w => w.code).filter(c => c !== 'COR52').sort());
   assert.equal(refused(build({ dnr: dnr('COR52', { ramp: 'Closed' }) }), 'COR52'), 'Boat ramp is closed');
   const frozen = build({ rivers: null, weather: weather({ c: 1 }), dnr: dnr('COR52', { ice: 'Fishable', date: '2026-07-15' }) });
