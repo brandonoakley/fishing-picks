@@ -105,7 +105,7 @@ const FAILURES = {
   'a rejection without an error': () => Promise.reject(),
 };
 const MESSAGES = {
-  weather: 'Weather data could not be read.', rivers: 'River data could not be read.', dnr: 'DNR reports could not be read.',
+  weather: "Couldn't get the forecast. Check your signal, then tap Retry.", rivers: "Couldn't get river levels.", dnr: "Couldn't get the DNR reports.",
 };
 for (const [name, fail] of Object.entries(FAILURES)) {
   test(`${name} sets only that source's error`, async () => {

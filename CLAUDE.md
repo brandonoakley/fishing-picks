@@ -58,6 +58,7 @@ When a rule or number changes, update the code, its tests, the spec, and the exp
 - **Null is not 0 in the graphs.** Null means no forecast or no match, and draws a gap. A blocked hour (lightning, high river, ice) scores 0 with a reason. An hour missing gusts or feels-like keeps its score but is `unsure`: shown with a "?", and never named the best hour.
 - **Hourly gusts, rain and storms are stamped at the end of the hour they cover**, so the hour starting at 4 PM uses the 5 PM entry.
 - **All waters share one Cedar Rapids forecast point**, so local wind and storms don't show up.
+- **Location rows are ordered by the best hour ahead, not by the score now,** which is the owner's choice. Pinned waters come first.
 - **Light drives the daily shape**, so dawn and dusk usually win and midday is usually low. In cold water most scores are Stay home. Neither is a bug.
 - **Water codes are saved in people's trip logs**, so don't rename them. A new water that has DNR reports also needs its county in `scripts/fetch-dnr.mjs`.
 

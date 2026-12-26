@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  windowText, tempText, agoText, dateText, centralDate, dnrText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
+  windowText, tempText, agoText, dateText, centralDate, dnrText, headline, isUpdating, notices, reviewRows, mergeLoad, splitGroups, tallyText,
 } from '../js/format.js';
 
 const MIN = 60e3, H = 60 * MIN, D = 24 * H;
@@ -15,7 +15,7 @@ test('window times are Central whatever the time zone of the phone', () => {
     for (const [zone, offset] of [['UTC', 0], ['Asia/Tokyo', -540]]) {
       process.env.TZ = zone;
       assert.equal(new Date(FRIDAY).getTimezoneOffset(), offset);
-      assert.equal(windowText(between('2026-07-18T23:10Z', '2026-07-19T02:10Z'), FRIDAY), 'Sat, 6:10-9:10 pm');
+      assert.equal(windowText(between('2026-07-18T23:10Z', '2026-07-19T02:10Z'), FRIDAY), 'Sat, 6:15-9:15 pm');
       assert.equal(centralDate(at('2026-07-19T02:10Z')), '2026-07-18');
       assert.equal(dateText('2026-07-18'), 'Jul 18, 2026');
     }
@@ -26,14 +26,14 @@ test('window times are Central whatever the time zone of the phone', () => {
 });
 
 test('windows that end at midnight or cross noon', () => {
-  assert.equal(windowText(between('2026-07-19T02:10Z', '2026-07-19T05:00Z'), FRIDAY), 'Sat, 9:10 pm-midnight');
+  assert.equal(windowText(between('2026-07-19T02:10Z', '2026-07-19T05:00Z'), FRIDAY), 'Sat, 9:15 pm-midnight');
   assert.equal(windowText(between('2026-07-18T14:00Z', '2026-07-18T18:00Z'), FRIDAY), 'Sat, 9:00 am-1:00 pm');
 });
 
 test('a window on the same Central day says Today', () => {
   const night = between('2026-07-18T02:10Z', '2026-07-18T05:00Z');
-  assert.equal(windowText(night, FRIDAY), 'Today, 9:10 pm-midnight');
-  assert.equal(windowText(night, at('2026-07-18T05:30Z')), 'Fri, 9:10 pm-midnight');
+  assert.equal(windowText(night, FRIDAY), 'Today, 9:15 pm-midnight');
+  assert.equal(windowText(night, at('2026-07-18T05:30Z')), 'Fri, 9:15 pm-midnight');
 });
 
 test('temperatures', () => {
@@ -78,6 +78,17 @@ test('headline state', () => {
   assert.equal(state([go, maybe], [go, maybe]), 'good');
   assert.equal(state([go, maybe], [maybe]), 'filteredMaybes');
   assert.equal(state([go], [go], { loading: true }), 'good');
+});
+
+test('full cards are for picks worth the trip, up to five, or the one least bad', () => {
+  const split = labels => {
+    const { top, more } = splitGroups(labels.map(label => ({ lead: { label } })));
+    return [top.length, more.length];
+  };
+  assert.deepEqual(split(['Go', 'Maybe', 'Maybe', 'Maybe', 'Maybe', 'Maybe', 'Stay home']), [5, 2]);
+  assert.deepEqual(split(['Maybe', 'Maybe', 'Stay home']), [2, 1]);
+  assert.deepEqual(split(['Stay home', 'Stay home', 'Stay home']), [1, 2]);
+  assert.deepEqual(split([]), [0, 0]);
 });
 
 test('notices by the headline', () => {

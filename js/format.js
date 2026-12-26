@@ -21,8 +21,11 @@ function clockParts(time) {
   return { weekday, digits: `${hour}:${minute}`, half: dayPeriod.toLowerCase() };
 }
 
+// To the nearest quarter hour, because the light behind these times changes gradually.
+const rounded = time => Math.round(time / (15 * MIN)) * 15 * MIN;
+
 export function windowText({ start, end }, now) {
-  const from = clockParts(start), to = clockParts(end);
+  const from = clockParts(rounded(start)), to = clockParts(rounded(end));
   const day = centralDate(start) === centralDate(now) ? 'Today' : from.weekday;
   const endText = to.digits === '12:00' && to.half === 'am' ? 'midnight' : `${to.digits} ${to.half}`;
   return `${day}, ${from.digits}${from.half === to.half ? '' : ` ${from.half}`}-${endText}`;
@@ -109,7 +112,7 @@ export function outlookText({ now: current, sooner, later, worthIt, unsure }, no
   return `${sooner ? `Better at ${when(sooner)} ` : ''}Best at ${when(later)}${note}`;
 }
 
-export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)} (${later.score})` : 'About as good now as it gets';
+export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)}, ${later.score}` : 'About as good now as it gets';
 
 export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline }) {
   const picks = [['Go', goCaught, goTotal], ['Maybe', maybeCaught, maybeTotal]].filter(([, , total]) => total)
@@ -119,6 +122,12 @@ export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline
     baseline != null && `Before the app: about ${baseline} of 10.`,
     picks.length > 0 && 'This counts picks you logged, so one outing can count more than once.',
   ].filter(Boolean).join(' ');
+}
+
+// Full cards for up to five picks worth the trip. When none are, one card is enough to say so.
+export function splitGroups(groups) {
+  const good = groups.slice(0, 5).filter(g => worthIt(g.lead)).length;
+  return { top: groups.slice(0, good || 1), more: groups.slice(good || 1) };
 }
 
 // Picks waiting for a result, plus those logged since the page opened (by id), so they can be undone.

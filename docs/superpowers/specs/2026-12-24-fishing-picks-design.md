@@ -52,8 +52,7 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
 
 ```
  FISHING PICKS            Cedar Rapids
- [Any fish v] [Shore + boat v]
- [Any day v]
+ [Any fish v] [Either v]
  --------------------------------------
  GO      Lake Macbride - Crappie
          Sat, 6:10-9:10 pm        81
@@ -80,10 +79,11 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
  DNR reports: collected today
 ```
 
-- **Best picks first:** Go first, then by score, then the earlier one. At most five, one per water and species; "More picks" shows the rest.
-- **The time on each card:** that group's best-scoring window, or the soonest if several tie (the owner's choice, December 24, 2026). "Also good" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by that best window. Windows with less than an hour left are left out.
+- **Best picks first:** Go first, then by score, then the earlier one. At most five full cards, one per water and species, and only for a Go or Maybe. "More picks" lists the rest as one-line rows, 10 at a time, that open to the full card.
+- **The time on each card:** that group's best-scoring window, or the soonest if several tie (the owner's choice, December 24, 2026). "Also good" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by that best window. Windows with less than an hour left are left out. Times are shown to the nearest quarter hour.
+- **Warnings** come right under the label on a card.
 - **No Go, but something is Maybe:** "No Go picks this week," then "Here are the best Maybes." If only the filters hide the Go picks: "No Go picks with these filters," with a button to clear them.
-- **Nothing scores 45 or more:** the page leads with "Nothing's worth the drive this week," then shows the best of a poor set, labeled as such.
+- **Nothing scores 45 or more:** the page leads with "Nothing's worth the drive this week," then shows one card, the best of a poor set, labeled as such. The others are under "More picks."
 - **Labels:** see "What Go means." The score is a ranking, not a percent chance, and the page says so. A Maybe scoring 65 or more says why it isn't Go:
   - No report: "Conditions look good, but there's no recent Good report from the DNR."
   - A report that isn't good or recent enough: "Conditions look good, but the DNR reports aren't good or recent enough for a Go."
@@ -106,7 +106,7 @@ Added December 24, 2026. The owner asked for an hourly score over the next 48 ho
 - **Weather that doesn't change the rounded score** is neither counted nor listed.
 - **Blocked hours** (lightning, very high rivers, ice) score 0 with the reason. Hours with a missing forecast are gaps.
 - **Missing gusts or feels-like** take nothing off, so the score may be too high. That hour gets a gray stripe and a "?", the detail says the real score may be lower, and it's never named as the best hour or used to order the waters.
-- **By location (D):** each water has its own graph under the overall one, scored the same way from its own best fish. Waters are ordered by their best hour. Five show at first, each as a small graph that opens to the full one. Waters with no hour to fish are listed with the reason.
+- **By location (D):** each water has its own graph under the overall one, scored the same way from its own best fish. Waters are ordered by their best hour, after any the person has pinned, which are saved on the phone. Five show at first, or every pinned one if that's more. Each has a small graph that opens to the full one; the small graph is left out when every hour is Stay home. Waters with no hour to fish are listed with the reason.
 - Hours aren't saved for the trip log.
 
 | Weather | Points (value, then factor), straight line between |
@@ -281,7 +281,7 @@ These are common practice, not research. The builder should check them against t
 
 ## Trip log
 
-- **The page saves each pick it shows**, with its score and label at the time, so results are judged against what it really said. Unlogged ones are dropped after 14 days.
+- **The page saves each pick it shows as a full card, including ones opened from "More picks"**, with its score and label at the time, so results are judged against what it really said. Unlogged ones are dropped after 14 days.
 - **"How did it go?"** sits under "My trips" when a saved pick's window has started, for 3 days, and the top of the page links to it. One tap on "Caught fish" or "Nothing" logs it, and it can be undone. Picks not logged are ignored, not counted as failures.
 - **"Add a trip"** records trips that weren't picks: date, water, species, result.
 - **Starting point:** "My trips" asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
@@ -310,7 +310,7 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 |---|---|
 | DNR page changes or is down | Helper keeps the last good file and the job is marked failed. Old reports fade out by age. The page says "DNR reports: last collected [date]." |
 | River data missing | Rivers use estimated temperature, no flow adjustment, and "River level unknown, check before you go." |
-| Weather missing | No picks. Shows the error and a retry button. |
+| Weather missing | No picks. Says to check the signal, with a retry button. |
 
 ## The science
 
