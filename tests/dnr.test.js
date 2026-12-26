@@ -11,10 +11,7 @@ const linn = page('linn'), johnson = page('johnson'), jones = page('jones'), del
 test('Linn page', () => {
   const r = parseReport(linn);
   assert.deepEqual(Object.keys(r), ['RCR57', 'PLC57']);
-  assert.deepEqual(r.PLC57, { name: 'Pleasant Creek Lake', ice: 'None', ramp: 'Useable', waterTempF: null,
-    comment: 'Very few anglers out this week.', date: '2026-12-22', fish: [] });
-  assert.equal(r.RCR57.name, 'Cedar River (La Porte City to Cedar Rapids)');
-  assert.equal(r.RCR57.comment, null);
+  assert.deepEqual(r.PLC57, { ice: 'None', ramp: 'Useable', waterTempF: null, date: '2026-12-22', fish: [] });
   assert.equal(r.RCR57.date, '2026-12-16');
   assert.deepEqual(r.RCR57.fish, [{ code: 'WAE', name: 'Walleye', rating: 'Fair',
     comment: 'Use a jig tipped with a soft plastic or minnow.', date: '2026-12-16' }]);
@@ -33,8 +30,7 @@ test('Johnson page', () => {
 });
 
 test('Jones page', () => {
-  assert.deepEqual(parseReport(jones), { RWR53: { name: 'Wapsipinicon River (Troy Mills to Oxford Junction)',
-    ice: 'None', ramp: 'Useable', waterTempF: null, comment: null, date: '2026-12-16', fish: [{ code: 'WAE', name: 'Walleye',
+  assert.deepEqual(parseReport(jones), { RWR53: { ice: 'None', ramp: 'Useable', waterTempF: null, date: '2026-12-16', fish: [{ code: 'WAE', name: 'Walleye',
       rating: 'Fair', comment: 'Use a jig tipped with a soft plastic or minnow.', date: '2026-12-16' }] } });
 });
 
@@ -50,8 +46,8 @@ test('Delaware page: an unrated walleye with a tip, and no trout stream', () => 
 test('h6 species, unsure rating, temperature, blanks and entities', () => {
   const r = parseReport(headings);
   assert.deepEqual(Object.keys(r), ['COR52']);
-  assert.deepEqual(r.COR52, { name: 'Coralville Reservoir', ice: null, ramp: null, waterTempF: 38,
-    comment: null, date: '2026-12-23', fish: [
+  assert.deepEqual(r.COR52, { ice: null, ramp: null, waterTempF: 38,
+    date: '2026-12-23', fish: [
       { code: 'BLC', name: 'Black Crappie', rating: 'Status Unsure', comment: null, date: null },
       { code: 'WAE', name: 'Walleye', rating: 'Good', comment: 'Jigs & minnows.', date: '2026-12-23' },
     ] });
@@ -80,10 +76,9 @@ test('a footer date does not date the last water', () => {
   assert.equal(parseReport(`${johnson}<footer>Page built 12/31/2026</footer>`).MAC52.date, '2026-12-22');
 });
 
-test('a missing ice or comment line is not an error', () => {
-  const r = parseReport(headings.replace(/.*Ice Condition.*\n/, '').replace(/.*Comments:.*\n/, ''));
+test('a missing ice line is not an error', () => {
+  const r = parseReport(headings.replace(/.*Ice Condition.*\n/, ''));
   assert.equal(r.COR52.ice, null);
-  assert.equal(r.COR52.comment, null);
 });
 
 test('a value wrapped in a tag still parses', () => {

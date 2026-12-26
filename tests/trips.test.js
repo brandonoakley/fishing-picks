@@ -97,7 +97,7 @@ test('logging again changes the one trip, and undo asks again', () => {
   assert.equal(t.trips().length, 1);
   assert.equal(t.trips()[0].caught, false);
   assert.deepEqual(t.toReview(SUNDAY), []);
-  assert.equal(t.undo(pick().id), true);
+  assert.equal(t.remove(pick().id), true);
   assert.deepEqual(t.trips(), []);
   assert.equal(t.toReview(SUNDAY).length, 1);
 });
@@ -186,10 +186,10 @@ test('exported trips restore into empty storage once', () => {
   assert.deepEqual(Object.keys(JSON.parse(text)), ['version', 'trips', 'baseline']);
 
   const to = createTrips(memory());
-  assert.deepEqual(to.restore(text), { ok: true, message: 'Added 2 trips.', added: 2 });
+  assert.deepEqual(to.restore(text), { ok: true, message: 'Added 2 trips.' });
   assert.deepEqual(to.trips(), from.trips());
   assert.equal(to.tally().baseline, 3);
-  assert.deepEqual(to.restore(text), { ok: true, message: 'Added 0 trips.', added: 0 });
+  assert.deepEqual(to.restore(text), { ok: true, message: 'Added 0 trips.' });
   assert.equal(to.trips().length, 2);
 });
 
@@ -223,7 +223,7 @@ test('bad restore text changes nothing', () => {
       .map(over => backup([good, over && trip(over)]))];
   for (const text of bad) {
     const result = t.restore(text);
-    assert.deepEqual([result.ok, result.added], [false, 0], String(text).slice(0, 200));
+    assert.equal(result.ok, false, String(text).slice(0, 200));
     assert.ok(result.message);
     assert.equal(storage.data.get(KEY), before);
   }
@@ -283,7 +283,7 @@ test('a trip whose water or fish is no longer listed is kept', () => {
   assert.equal(t.tally().goTotal, 1);
   assert.equal(storage.data.has(DAMAGED), false);
   const to = createTrips(memory());
-  assert.equal(to.restore(t.exportText()).added, 1);
+  assert.equal(to.restore(t.exportText()).message, 'Added 1 trip.');
   assert.deepEqual(to.trips(), [old]);
 });
 
@@ -406,7 +406,7 @@ test('unsaved changes all survive until writes work again', () => {
   a.full = true;
   a.log.add(added);
   a.log.log(pick().id, true);
-  a.log.undo('a');
+  a.log.remove('a');
   b.log.add(added);
   assert.equal(a.log.trips().length, 3);
   assert.equal(a.log.persistent, false);

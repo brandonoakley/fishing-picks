@@ -24,7 +24,7 @@ const rivers = (over = {}) => ({
   flow: { '05464500': steady(5000), '05453520': steady(2000), '05421740': steady(1200), '05416900': steady(400) }, ...over,
 });
 const dnr = (code, entry) => ({ collected: '2026-07-15T12:00:00Z',
-  waters: { [code]: { ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: null, fish: [], ...entry } } });
+  waters: { [code]: { ice: null, ramp: 'Useable', waterTempF: null, date: null, fish: [], ...entry } } });
 const fish = (code, rating, date, more) => ({ code, name: code, rating, comment: null, date, ...more });
 const build = over => buildPicks({ weather: weather(), rivers: rivers(), dnr: null, now: NOW, ...over });
 const at = (result, code, speciesId) =>

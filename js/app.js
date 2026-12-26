@@ -313,7 +313,7 @@ function drawReview(now) {
       };
       const undo = () => {
         if (pick.skipped) trips.skip(pick.id, false);
-        else trips.undo(pick.id);
+        else trips.remove(pick.id);
         logged.delete(pick.id);
         draw();
         $(`caught-${pick.id}`)?.focus();

@@ -35,7 +35,7 @@ Node 22 or later. There is nothing to install and no build step or linter.
 
 Keep logic in the modules that tests can import. `app.js` touches the DOM as soon as it loads and has no tests.
 
-`docs/superpowers/specs/2026-12-24-fishing-picks-design.md` is the source of truth for behavior; **(D)** marks the owner's decisions, so don't change those without asking. The plan in `docs/superpowers/plans/` is out of date where the two differ.
+`docs/superpowers/specs/2026-12-24-fishing-picks-design.md` is the source of truth for behavior; **(D)** marks the owner's decisions, so don't change those without asking.
 
 When a rule or number changes, update the code, its tests, the spec, and the explanations in `README.md` and "How this works" in `index.html`.
 

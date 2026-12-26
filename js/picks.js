@@ -1,21 +1,19 @@
 import { SPECIES, WATERS, lureFor } from './data.js';
 import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, whyNotGo, worthIt, confidence } from './score.js';
 import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from './water.js';
+import { centralDate } from './format.js';
 import { iceRule, isBoatOnly, windowChecks } from './checks.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const NO_FORECAST = 'Forecast is missing';
 
-// Swedish dates are written YYYY-MM-DD.
-const central = new Intl.DateTimeFormat('sv', { timeZone: 'America/Chicago' });
-const dateOf = time => central.format(time);
 // Noon, because a forecast day can start at 11 pm the night before near a clock change.
-const dayDate = start => dateOf(start + 12 * HOUR);
+const dayDate = start => centralDate(start + 12 * HOUR);
 const startOf = (date, air) => air.find(a => dayDate(a.start) === date)?.start;
 
 // Whole days, or null for a missing, unreadable or future date.
 function ageOf(date, now) {
-  const age = (Date.parse(dateOf(now)) - Date.parse(date)) / DAY;
+  const age = (Date.parse(centralDate(now)) - Date.parse(date)) / DAY;
   return age >= 0 ? age : null;
 }
 
@@ -103,7 +101,7 @@ function mostFrequent(reasons) {
 // Scores the parts of each day, or the given windows. A window's mix, if it has one, blends its light.
 export function buildPicks({ weather, rivers, dnr, now, windows: given }) {
   const { days, air, hours } = weather ?? { days: [], air: [], hours: [] };
-  const today = startOf(dateOf(now), air);
+  const today = startOf(centralDate(now), air);
   const windows = (given ?? windowsFor(days, now)).map(window => {
     // Gusts and storms are stamped at the end of the hour they cover, so the entry closing the last hour counts too.
     const inside = hours.filter(h => h.time < window.end + HOUR && h.time > window.start - HOUR);
@@ -175,7 +173,7 @@ export function buildPicks({ weather, rivers, dnr, now, windows: given }) {
   return { picks, notRecommended, alsoReported, unchecked, refused };
 }
 
-const isWeekend = time => new Date(dateOf(time)).getUTCDay() % 6 === 0;
+const isWeekend = time => new Date(centralDate(time)).getUTCDay() % 6 === 0;
 
 const sooner = (a, b) => a.window.start - b.window.start;
 const goFirst = (a, b) => (b.label === 'Go') - (a.label === 'Go') || b.score - a.score || sooner(a, b);
@@ -190,11 +188,7 @@ export function groupPicks(picks, { species, access, when = 'any' } = {}) {
   const wanted = pick => matchesPlace(pick, { species, access })
     && (when === 'any' || isWeekend(pick.window.start) || (when === 'evenings' && ['dusk', 'night'].includes(pick.window.id)));
 
-  const groups = new Map();
-  for (const pick of picks.filter(wanted).sort(goFirst)) {
-    const key = `${pick.water.code}|${pick.speciesId}`;
-    groups.set(key, [...(groups.get(key) ?? []), pick]);
-  }
+  const groups = Map.groupBy(picks.filter(wanted).sort(goFirst), p => `${p.water.code}|${p.speciesId}`);
   return [...groups.values()].map(([lead, ...rest]) => (
     { lead, also: rest.filter(p => lead.score - p.score <= 5 && worthIt(p)).sort(sooner).slice(0, 2) }));
 }

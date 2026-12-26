@@ -64,11 +64,9 @@ export function parseReport(html) {
       if (problem) throw new Error(`${code}: ${problem}`);
     }
     waters[code] = {
-      name: text(head.match(/>([^<]*)<\/a>/)?.[1])?.replace(/\s*\([^()]*\)$/, '') ?? code,
       ice: text(labels.get('Ice Condition:')),
       ramp: text(labels.get('Ramp Condition:')),
       waterTempF: temp && Number.isFinite(+temp) ? +temp : null,
-      comment: comment(labels.get('Comments:')).comment,
       date: updated(block),
       fish,
     };
