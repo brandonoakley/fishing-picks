@@ -24,8 +24,8 @@ test('report weight fades to zero at 21 days', () => {
   near(reportWeight(0), .5); near(reportWeight(10), .262); assert.equal(reportWeight(21), 0); assert.equal(reportWeight(40), 0);
 });
 test('a fresh Slow report lowers a score and an unknown rating changes nothing', () => {
-  assert.equal(scorePick({ ...base, report: { rating: 'Slow', ageDays: 0 } }).score, 53);
-  assert.equal(scorePick({ ...base, report: { rating: 'Status Unsure', ageDays: 0 } }).score, 82);
+  assert.equal(scorePick({ ...base, report: { rating: 25, ageDays: 0 } }).score, 53);
+  assert.equal(scorePick({ ...base, report: { rating: undefined, ageDays: 0 } }).score, 82);
 });
 test('full cloud raises daytime walleye light by .15 and leaves crappie alone', () => {
   const s = (speciesId, cloudPct) => scorePick({ ...base, speciesId, c: 22, light: 'day', abundance: 1, cloudPct }).score;
@@ -33,8 +33,8 @@ test('full cloud raises daytime walleye light by .15 and leaves crappie alone', 
 });
 test('a Good or Excellent report never lowers a score, and can raise one', () => {
   const s = (rating, over) => scorePick({ ...base, ...over, report: { rating, ageDays: 0 } }).score;
-  assert.deepEqual([s('Good'), s('Excellent'), s(87.5)], [82, 88, 85]);
-  assert.equal(s('Good', { c: 27, abundance: 1 }), 100);
+  assert.deepEqual([s(80), s(95), s(87.5)], [82, 88, 85]);
+  assert.equal(s(80, { c: 27, abundance: 1 }), 100);
   assert.equal(s(79, { c: 27, abundance: 1 }), 90);
 });
 test('score stays within 0-100', () => {
@@ -80,10 +80,10 @@ test('a score of 65 or more that is not Go says why, and ice fishing is never Go
 });
 test('an undated report is ignored, and a future-dated one counts as new', () => {
   assert.equal(reportWeight(null), 0); assert.equal(reportWeight(undefined), 0); assert.equal(reportWeight(-1), .5);
-  assert.equal(scorePick({ ...base, report: { rating: 'Slow', ageDays: null } }).score, 82);
+  assert.equal(scorePick({ ...base, report: { rating: 25, ageDays: null } }).score, 82);
 });
 test('factors are ordered by effect and say whether each helped', () => {
-  const f = scorePick({ ...base, c: 10, river: .7, report: { rating: 'Slow', ageDays: 0 } }).factors;
+  const f = scorePick({ ...base, c: 10, river: .7, report: { rating: 25, ageDays: 0 } }).factors;
   assert.deepEqual(f.map(x => [x.id, x.good]),
     [['temperature', false], ['river', false], ['light', true], ['abundance', true]]);
   assert.deepEqual(scorePick(base).factors.map(x => x.id), ['light', 'temperature', 'abundance']);
@@ -116,9 +116,8 @@ test('medium confidence, and a window drops a step only after 3 days', () => {
   assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 3 }), 'high');
   assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 4 }), 'medium');
 });
-test('a rating can be a number, for averaged reports', () => {
+test('an averaged rating counts, and one that is not a number changes nothing', () => {
   const s = rating => scorePick({ ...base, report: { rating, ageDays: 0 } });
-  assert.deepEqual(s(25), s('Slow'));
   assert.equal(s(40).score, 61);
   assert.equal(s(NaN).score, 82);
 });

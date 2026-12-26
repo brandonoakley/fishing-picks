@@ -1,12 +1,10 @@
 import { SPECIES, WATERS } from './data.js';
+import { centralDate } from './format.js';
 
 const KEY = 'fishing-picks-v1';
 const DAY = 24 * 3600e3;
 const WINDOWS = ['dawn', 'morning', 'afternoon', 'dusk', 'night'];
 const LABELS = ['Go', 'Good', 'Maybe', 'Stay home'];
-
-// Swedish dates are written YYYY-MM-DD.
-const central = new Intl.DateTimeFormat('sv', { timeZone: 'America/Chicago' });
 
 const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d))
   && new Date(d).toISOString().startsWith(d);
@@ -174,7 +172,7 @@ export function createTrips(storage) {
           const pick = state.saved.find(p => p.id === pickId);
           if (!pick) return false;
           const { id, waterCode, speciesId, start, windowId, score, label } = pick;
-          made = { id, date: central.format(start), waterCode, speciesId, caught,
+          made = { id, date: centralDate(start), waterCode, speciesId, caught,
             pick: { start, windowId, score, label } };
         }
         state.trips.push({ ...made });
@@ -182,7 +180,6 @@ export function createTrips(storage) {
       });
     },
 
-    undo: remove,
     remove,
 
     add({ date, waterCode, speciesId, caught }) {
@@ -216,11 +213,11 @@ export function createTrips(storage) {
     exportText: () => run(({ version, trips, baseline }) => JSON.stringify({ version, trips, baseline }, null, 1)),
 
     restore(text) {
-      if (typeof text === 'string' && !text.trim()) return { ok: false, message: 'Paste your copied trips first.', added: 0 };
+      if (typeof text === 'string' && !text.trim()) return { ok: false, message: 'Paste your copied trips first.' };
       const value = typeof text === 'string' && text.length <= 1e6 ? parse(text) : null;
       const incoming = value?.trips.map(checkTrip);
       if (!incoming || incoming.includes(null) || !(value.baseline === undefined || isBaseline(value.baseline))) {
-        return { ok: false, message: "That text isn't a trip backup.", added: 0 };
+        return { ok: false, message: "That text isn't a trip backup." };
       }
       const unique = incoming.reduce((all, trip) => union(all, [trip]), []);
       let fresh; // only what the first run added, so a replay can't revive a removed trip
@@ -231,7 +228,7 @@ export function createTrips(storage) {
         if (state.baseline == null && value.baseline !== undefined) state.baseline = value.baseline;
         return state.trips.length - before;
       });
-      return { ok: true, message: `Added ${added} ${added === 1 ? 'trip' : 'trips'}.`, added };
+      return { ok: true, message: `Added ${added} ${added === 1 ? 'trip' : 'trips'}.` };
     },
   };
 }

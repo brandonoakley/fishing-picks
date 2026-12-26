@@ -68,7 +68,7 @@ test('filters pick the fish and access', () => {
 });
 test('65 or more is Go only with a good DNR report', () => {
   const fish = ['WAE', 'CCF', 'LMB', 'BLC', 'BLG'].map(code => ({ code, name: code, rating: 'Excellent', comment: null, date: '2026-07-14' }));
-  const entry = { ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: '2026-07-14', fish };
+  const entry = { ice: null, ramp: 'Useable', waterTempF: null, date: '2026-07-14', fish };
   const hours = buildHours({ weather: weather(), rivers, now: NOW, dnr: { waters: { PLC57: entry, MAC52: entry } } }).all;
   assert.ok(hours.some(h => h.label === 'Go'));
   assert.ok(build().every(h => h.label !== 'Go'));
@@ -139,7 +139,7 @@ test('a water with nothing to fish goes last, with its own reason', () => {
   const high = { ...rivers, flow: { ...rivers.flow, '05416900': steady(900) } };
   const last = buildHours({ weather: weather(), rivers: high, dnr: null, now: NOW }).places.at(-1);
   assert.deepEqual([last.water.code, last.open, last.hours[0].score, last.hours[0].reason], ['RMR28', false, 0, 'River is very high']);
-  const ramp = { waters: { COR52: { ice: null, ramp: 'Closed', waterTempF: null, comment: null, date: null, fish: [] } } };
+  const ramp = { waters: { COR52: { ice: null, ramp: 'Closed', waterTempF: null, date: null, fish: [] } } };
   const boat = buildHours({ weather: weather(), rivers, dnr: ramp, now: NOW }, { access: 'boat' }).places;
   assert.equal(boat.at(-1).water.code, 'COR52');
   assert.equal(boat.at(-1).hours[0].reason, 'Boat ramp is closed');
@@ -161,7 +161,7 @@ test('weather lowers every fish, a storm zeroes them and a missing forecast leav
   assert.ok(Object.values(at15({ cloud: null })).every(s => s === null));
 });
 const reported = (rating, ...codes) => ({ waters: Object.fromEntries(codes.map(code => [code, {
-  ice: null, ramp: 'Useable', waterTempF: null, comment: null, date: '2026-07-14',
+  ice: null, ramp: 'Useable', waterTempF: null, date: '2026-07-14',
   fish: ['WAE', 'CCF', 'LMB', 'BLC', 'BLG'].map(id => ({ code: id, name: id, rating, comment: null, date: '2026-07-14' })),
 }])) });
 test('a Go wins a tie, and is named when a higher score is only Good', () => {

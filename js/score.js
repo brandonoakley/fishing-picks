@@ -58,7 +58,7 @@ export function scorePick({ speciesId, c, light, cloudPct, abundance, river, rep
   if (river !== 1) factors.push({ id: 'river', value: river, good: river > 1, effect: Math.abs(river - 1) });
 
   let blended = science;
-  const rating = Object.hasOwn(RATINGS, report?.rating) ? RATINGS[report.rating] : report?.rating;
+  const rating = report?.rating;
   const w = Number.isFinite(rating) ? reportWeight(report.ageDays) : 0;
   if (w > 0) {
     blended = science * (1 - w) + rating * lightValue * w;

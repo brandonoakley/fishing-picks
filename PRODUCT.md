@@ -52,7 +52,7 @@ Combines published fish science, weather, river conditions and local Iowa DNR re
 
 - Sources and limits: "How this works" in `index.html`, and `docs/superpowers/specs/2026-12-24-fishing-picks-design.md`.
 - Live DNR reports: `data/dnr.json`.
-- Page screenshots, made with made-up weather: `docs/screenshots/`.
+- Page screenshots, made with made-up weather: in the pull requests that changed the page.
 - No testimonials, catch-rate results or proof yet that picks improve trips. Don't invent any.
 
 ## Product Principles
