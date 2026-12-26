@@ -62,14 +62,15 @@ const fits = (water, { species = 'any', access = 'any' }) =>
   (species === 'any' || species in water.fish) && (access === 'any' || water[access]);
 
 // The best pick for each hour, and in fish, each fish's own best score. A fish is null when it can't be fished that hour.
-// go is the best Go that hour when the best pick isn't one. unsure means the score may be too high.
+// go is the best Go that hour when the best pick isn't one. ties are the other picks that show the same score. unsure means the score may be too high.
 // score is null where the forecast is missing or nothing fits the filters.
 function bestHours({ windows, forecast, picks, refused }, filters, noMatch) {
-  const byHour = new Map(windows.map(w => [w, { best: null, go: null, fish: {}, reasons: [] }]));
+  const byHour = new Map(windows.map(w => [w, { best: null, go: null, fits: [], fish: {}, reasons: [] }]));
   const listed = Object.keys(SPECIES).filter(id => picks.some(p => p.speciesId === id && matchesPlace(p, filters)));
   for (const pick of picks) {
     const slot = byHour.get(pick.window);
     if (!matchesPlace(pick, filters)) continue;
+    slot.fits.push(pick);
     if (!(slot.best?.score >= pick.score)) slot.best = pick;
     if (pick.label === 'Go' && !(slot.go?.score >= pick.score)) slot.go = pick;
     slot.fish[pick.speciesId] = Math.max(slot.fish[pick.speciesId] ?? 0, pick.score);
@@ -78,14 +79,14 @@ function bestHours({ windows, forecast, picks, refused }, filters, noMatch) {
     if (fits(water, filters)) byHour.get(window).reasons.push({ reason, missing });
   }
   return windows.map(window => {
-    const { start } = window, { best, go, fish, reasons } = byHour.get(window);
+    const { start } = window, { best, go, fits: fitting, fish, reasons } = byHour.get(window);
     const eachFish = score => Object.fromEntries(listed.map(id => [id, score(fish[id])]));
     if (!best) {
       // With nothing to fish, say why, starting with a danger rather than a gap in the forecast.
       const known = reasons.filter(r => !r.missing).map(r => r.reason);
       const reason = known.find(r => r === 'Lightning risk') ?? known[0] ?? reasons[0]?.reason ?? noMatch;
       const score = known.length ? 0 : null;
-      return { start, score, label: known.length ? 'Stay home' : null, pick: null, go: null, reason, unsure: false,
+      return { start, score, label: known.length ? 'Stay home' : null, pick: null, go: null, ties: [], reason, unsure: false,
         weather: [], fish: eachFish(() => score) };
     }
     const { gustMph, feelsC, code } = forecast.get(start + HOUR) ?? {};
@@ -95,8 +96,9 @@ function bestHours({ windows, forecast, picks, refused }, filters, noMatch) {
     const inWeather = score => Math.round(factors.reduce((s, f) => s * f.value, score));
     const score = inWeather(best.score), pick = go?.score === best.score ? go : best;
     const label = labelOf(score, pick), goScore = go && inWeather(go.score);
+    const namedGo = label !== 'Go' && goScore >= GO ? { pick: go, score: goScore } : null;
     return { start, score, label, pick, unsure, reason: unsure ? NO_WIND : null, weather: factors.map(f => f.text),
-      go: label !== 'Go' && goScore >= GO ? { pick: go, score: goScore } : null,
+      go: namedGo, ties: fitting.filter(p => p !== pick && p !== namedGo?.pick && inWeather(p.score) === score),
       fish: eachFish(own => own === undefined ? null : inWeather(own)) };
   });
 }

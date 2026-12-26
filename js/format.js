@@ -100,6 +100,21 @@ export function fishAt({ water, speciesId, mode, shoreOnly, boatOnly }) {
 
 export const capital = text => text[0].toUpperCase() + text.slice(1);
 
+// What the graph of every water shows, given the menus above it.
+export function graphTitle({ species, access }) {
+  const fish = species === 'any' ? '' : `${SPECIES[species].name.toLowerCase()} `;
+  const where = { shore: 'waters you can fish from shore', boat: 'waters you can fish by boat' }[access] ?? 'all waters';
+  return `Best ${fish}scores across ${where}`;
+}
+
+// The picks with the same score as the one named, with any warning that one doesn't have. Null when there are none.
+export function tiesText(ties, pick) {
+  if (!ties.length) return null;
+  const shown = ties.slice(0, 3), more = ties.length - shown.length;
+  const warnings = [...new Set(shown.flatMap(t => t.warnings))].filter(w => !pick.warnings.includes(w));
+  return `Same score: ${[...shown.map(fishAt), ...(more ? [`${more} more`] : [])].join('; ')}.${warnings.map(w => ` Warning for some of these: ${w.replace(/\.$/, '')}.`).join('')}`;
+}
+
 export function outlookText({ now: current, sooner, later, worthIt, unsure }, now) {
   // A later pick's warnings are said here too, unless the pick for now already has them.
   const known = current.pick?.warnings ?? [];

@@ -37,7 +37,8 @@
     </label>
   </div>
 
-  <section id="hours" aria-label="Score by hour" hidden>
+  <section id="hours" aria-labelledby="hours-title" hidden>
+    <h2 id="hours-title" tabindex="-1">Best scores across all waters</h2>
     <div id="hours-legend"></div>
     <div class="graph">
       <div class="hours-scroll">
@@ -45,12 +46,12 @@
       </div>
     </div>
     <div id="hours-detail"></div>
-    <p id="hours-hint">Each line is a fish, and the numbers are the best one's score. Tap an hour for its details, and scroll sideways for later ones.</p>
+    <p id="hours-hint">Each line is a fish at its best water for that hour, and the numbers are the top score. Tap an hour for its details, and scroll sideways for later ones.</p>
   </section>
 
   <section id="places" hidden>
     <h2 tabindex="-1">Hourly by location</h2>
-    <p>The next 48 hours at each water, in order of its best hour ahead. Tap one for its scores by hour, or to pin it to the top.</p>
+    <p>Each water on its own for the next 48 hours, in order of its best hour ahead. Tap one for its scores by hour, or to pin it to the top.</p>
     <div id="place-list"></div>
     <div id="place-more"></div>
     <details id="place-none" hidden>

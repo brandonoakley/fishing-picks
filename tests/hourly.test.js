@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHours, lightMix, outlook, pinnedFirst, weatherFactors } from '../js/hourly.js';
 import { numbered } from '../js/chart.js';
-import { fishAt, hourText, outlookText, placeText } from '../js/format.js';
+import { fishAt, graphTitle, tiesText, hourText, outlookText, placeText } from '../js/format.js';
 import { WATERS } from '../js/data.js';
 import { scorePick } from '../js/score.js';
 
@@ -117,6 +117,31 @@ test('pinned waters go first and always show', () => {
   assert.deepEqual(order([]), ['ABCDEFG', 5]);
   assert.deepEqual(order(['F', 'C', 'gone']), ['CFABDEG', 5]);
   assert.deepEqual(order(['G', 'F', 'E', 'D', 'C', 'B']), ['BCDEFGA', 6]);
+});
+test('the graph title follows the fish and access menus', () => {
+  const title = (species, access) => graphTitle({ species, access });
+  assert.equal(title('any', 'any'), 'Best scores across all waters');
+  assert.equal(title('crappie', 'any'), 'Best crappie scores across all waters');
+  assert.equal(title('any', 'shore'), 'Best scores across waters you can fish from shore');
+  assert.equal(title('bass', 'boat'), 'Best largemouth bass scores across waters you can fish by boat');
+});
+test('ties are the other picks that show the same score', () => {
+  const hours = build({ hour: () => ({ gustMph: 30 }) });
+  assert.ok(hours.some(h => h.ties.length));
+  for (const { pick, ties, score, fish } of hours) {
+    assert.ok(!ties.includes(pick));
+    for (const tie of ties) assert.equal(fish[tie.speciesId], score);
+  }
+  assert.deepEqual(build({ hour: () => ({ code: 95 }) })[0].ties, []);
+});
+test('tied picks are named, up to three, with warnings the first pick lacks', () => {
+  const at = (name, warnings = []) => ({ water: { name }, speciesId: 'walleye', warnings });
+  const ice = 'Ice may be forming. Stay off it.';
+  assert.equal(tiesText([], at('A')), null);
+  assert.equal(tiesText([at('B')], at('A')), 'Same score: walleye at B.');
+  assert.equal(tiesText(['B', 'C', 'D', 'E', 'F'].map(n => at(n)), at('A')), 'Same score: walleye at B; walleye at C; walleye at D; 2 more.');
+  assert.equal(tiesText([at('B', [ice])], at('A')), `Same score: walleye at B. Warning for some of these: ${ice}`);
+  assert.equal(tiesText([at('B', [ice])], at('A', [ice])), 'Same score: walleye at B.');
 });
 test('hour names', () => {
   assert.equal(hourText(TODAY + 13 * H, NOW), '1 PM');
