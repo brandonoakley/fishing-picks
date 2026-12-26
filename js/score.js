@@ -84,7 +84,8 @@ export function whyNotGo(score, report, mode) {
 
 export function labelFor(score, report, mode) {
   if (score < MAYBE) return 'Stay home';
-  return score < GO || whyNotGo(score, report, mode) ? 'Maybe' : 'Go';
+  if (score < GO) return 'Maybe';
+  return whyNotGo(score, report, mode) ? 'Good' : 'Go';
 }
 
 export const worthIt = pick => pick.label !== 'Stay home';

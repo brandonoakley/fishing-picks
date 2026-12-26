@@ -20,7 +20,7 @@ It should improve the odds. It cannot promise a bite, and must never read as if 
 6. Say "nothing's worth the drive" when that's true.
 7. Record trips, so the owner can see whether the picks work.
 
-**Success:** after 10 or more logged picks, Go picks produce fish clearly more often than the owner's trips did before. Go will be rare, so Maybe picks are tallied too.
+**Success:** after 10 or more logged picks, Go picks produce fish clearly more often than the owner's trips did before. Go will be rare, so Good and Maybe picks are tallied too.
 
 ## Not in this version
 
@@ -61,7 +61,7 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
          + Water in crappie's best range
          + Dusk is a feeding peak
          + Strong numbers here
-         Also good: Sun dusk (79)
+         Other times: Sun dusk (79)
          DNR tip (Jul 15): "Try the brush
          piles at dusk."
          Try: small jig and minnow under
@@ -79,12 +79,12 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
  DNR reports: collected today
 ```
 
-- **Best picks first:** Go first, then by score, then the earlier one. At most five full cards, one per water and species, and only for a Go or Maybe. "More picks" lists the rest as one-line rows, 10 at a time, that open to the full card.
-- **The time on each card:** that group's best-scoring window, or the soonest if several tie (the owner's choice, December 24, 2026). "Also good" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by that best window. Windows with less than an hour left are left out. Times are shown to the nearest quarter hour.
+- **Best picks first:** Go first, then by score, then the earlier one. At most five full cards, one per water and species, and only for a Go, Good or Maybe. "More picks" lists the rest as one-line rows, 10 at a time, that open to the full card.
+- **The time on each card:** that group's best-scoring window, or the soonest if several tie (the owner's choice, December 24, 2026). "Other times" lists up to two others within 5 points of the best, soonest first, never a Stay home. Cards are ordered by that best window. Windows with less than an hour left are left out. Times are shown to the nearest quarter hour.
 - **Warnings** come right under the label on a card.
-- **No Go, but something is Maybe:** "No Go picks this week," then "Here are the best Maybes." If only the filters hide the Go picks: "No Go picks with these filters," with a button to clear them.
+- **No Go, but something is Good or Maybe:** "No Go picks this week," then "Here are the best Good picks" or "Here are the best Maybes." If only the filters hide the Go picks: "No Go picks with these filters," with a button to clear them.
 - **Nothing scores 45 or more:** the page leads with "Nothing's worth the drive this week," then shows one card, the best of a poor set, labeled as such. The others are under "More picks."
-- **Labels:** see "What Go means." The score is a ranking, not a percent chance, and the page says so. A Maybe scoring 65 or more says why it isn't Go:
+- **Labels:** see "What Go means." The score is a ranking, not a percent chance, and the page says so. A Good pick says why it isn't Go:
   - No report: "Conditions look good, but there's no recent Good report from the DNR."
   - A report that isn't good or recent enough: "Conditions look good, but the DNR reports aren't good or recent enough for a Go."
   - An ice pick that would otherwise be Go: "Ice fishing is never marked Go, because the app can't tell if ice is safe."
@@ -164,7 +164,8 @@ With no DNR report for that water and species, `w` is 0 and the science score st
 **(D)** Go needs a good report:
 
 - **Go:** a score of 65 or more, and the newest usable DNR rating for that fish at that water is Good or Excellent and 14 days old or less today.
-- **Maybe:** any other score of 45 or more.
+- **Good:** any other score of 65 or more, on the cards and the graphs alike **(D)**, December 25, 2026. Before that, cards said Maybe.
+- **Maybe:** 45 to 64.
 - **Stay home:** under 45.
 - **Ice picks are never Go,** whatever the score and report.
 
@@ -285,7 +286,7 @@ These are common practice, not research. The builder should check them against t
 - **"How did it go?"** sits under "My trips" when a saved pick's window has ended, until 3 days after it started, and the top of the page links to it. One tap on "Caught fish" or "Nothing" logs it. "Didn't go" clears it without counting it, and isn't included when trips are copied. All three can be undone. Picks not logged are ignored, not counted as failures.
 - **"Add a trip"** records trips that weren't picks: date, water, species, result.
 - **Starting point:** "My trips" asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
-- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once." With neither, it says "No Go or Maybe picks logged yet," or how many trips are logged if there are others.
+- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Good picks: 3 of 6. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once." With neither, it says "No Go, Good or Maybe picks logged yet," or how many trips are logged if there are others.
 - **Storage:** trips stay only on the phone, and phones can clear website data. The page suggests adding it to the home screen before the first trip is logged. "Copy my trips" exports them as text, and "Restore" reads that text back in.
 
 ## How it's built
@@ -335,7 +336,7 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 ## Checks before it's called done
 
 1. Score tests: each species at known temperatures and windows; the report blend at 0, 10 and 21 days old; a Good report never lowering a score; no result outside 0-100.
-2. Season check for a moderate-abundance water with no report. At 25°C, catfish at night scores over 65 but is Maybe, and at midday is under 45. At 1°C, every species is Stay home. Over a year of real weather, there's no Go at all without reports or when every report is Slow.
+2. Season check for a moderate-abundance water with no report. At 25°C, catfish at night scores over 65 but is Good, not Go, and at midday is under 45. At 1°C, every species is Stay home. Over a year of real weather, there's no Go at all without reports or when every report is Slow.
 3. Sensor rejection: with Palo missing, a Vinton reading of 8.9°C against an estimate of 1°C is ignored.
 4. DNR reader tests against saved copies of the county pages, including a water with no fish reports, a blank temperature and an unknown rating.
 5. Each failure in "When something fails," simulated.

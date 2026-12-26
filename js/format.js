@@ -68,6 +68,7 @@ export function headline({ weather, loading, picks, groups, unchecked }) {
   if (!groups.length) return 'noMatch';
   const top = groups[0].lead, isGo = pick => pick.label === 'Go';
   if (isGo(top)) return 'good';
+  if (top.label === 'Good') return picks.some(isGo) ? 'filteredGoods' : 'goods';
   if (worthIt(top)) return picks.some(isGo) ? 'filteredMaybes' : 'maybes';
   if (picks.some(worthIt)) return 'filteredLow';
   return unchecked ? 'nothingChecked' : 'nothing';
@@ -114,12 +115,12 @@ export function outlookText({ now: current, sooner, later, worthIt, unsure }, no
 
 export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)}, ${later.score}` : 'About as good now as it gets';
 
-export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline, logged = 0 }) {
-  const picks = [['Go', goCaught, goTotal], ['Maybe', maybeCaught, maybeTotal]].filter(([, , total]) => total)
+export function tallyText({ goCaught, goTotal, goodCaught, goodTotal, maybeCaught, maybeTotal, baseline, logged = 0 }) {
+  const picks = [['Go', goCaught, goTotal], ['Good', goodCaught, goodTotal], ['Maybe', maybeCaught, maybeTotal]].filter(([, , total]) => total)
     .map(([label, caught, total], i) => `${label} picks: ${i ? '' : 'caught fish on '}${caught} of ${total}.`);
   return [
     ...(picks.length ? picks : [
-      logged ? `${logged} ${logged === 1 ? 'trip' : 'trips'} logged. None were from Go or Maybe picks yet.` : 'No Go or Maybe picks logged yet.']),
+      logged ? `${logged} ${logged === 1 ? 'trip' : 'trips'} logged. None were from Go, Good or Maybe picks yet.` : 'No Go, Good or Maybe picks logged yet.']),
     baseline != null && `Before the app: about ${baseline} of 10.`,
     picks.length > 0 && 'This counts picks you logged, so one outing can count more than once.',
   ].filter(Boolean).join(' ');

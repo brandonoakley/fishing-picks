@@ -32,7 +32,7 @@ Combines published fish science, weather, river conditions and local Iowa DNR re
 ## Capabilities and Constraints
 
 - Scores walleye, channel catfish, largemouth bass, crappie and bluegill. Other fish in DNR reports are listed without a score.
-- **Go** needs 65 or more plus a Good or Excellent DNR report, 14 days old or less. **Maybe** is any other score of 45 or more. **Stay home** is under 45. On the graphs, 65 or more without that report says **Good**.
+- **Go** needs 65 or more plus a Good or Excellent DNR report, 14 days old or less. **Good** is any other score of 65 or more. **Maybe** is 45 to 64. **Stay home** is under 45.
 - The score is a ranking, never a percent chance.
 - Go is rare on purpose. In cold water most scores are Stay home.
 - Never say or imply that ice is safe. Ice picks are never Go.

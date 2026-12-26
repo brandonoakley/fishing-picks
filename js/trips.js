@@ -3,7 +3,7 @@ import { SPECIES, WATERS } from './data.js';
 const KEY = 'fishing-picks-v1';
 const DAY = 24 * 3600e3;
 const WINDOWS = ['dawn', 'morning', 'afternoon', 'dusk', 'night'];
-const LABELS = ['Go', 'Maybe', 'Stay home'];
+const LABELS = ['Go', 'Good', 'Maybe', 'Stay home'];
 
 // Swedish dates are written YYYY-MM-DD.
 const central = new Intl.DateTimeFormat('sv', { timeZone: 'America/Chicago' });
@@ -196,9 +196,10 @@ export function createTrips(storage) {
     trips: () => run(state => [...state.trips].reverse().sort((a, b) => b.date.localeCompare(a.date))),
 
     tally: () => run(state => {
-      const [go, maybe] = ['Go', 'Maybe'].map(label => state.trips.filter(t => t.pick?.label === label));
+      const [go, good, maybe] = ['Go', 'Good', 'Maybe'].map(label => state.trips.filter(t => t.pick?.label === label));
       const caught = trips => trips.filter(t => t.caught).length;
-      return { goCaught: caught(go), goTotal: go.length, maybeCaught: caught(maybe), maybeTotal: maybe.length,
+      return { goCaught: caught(go), goTotal: go.length, goodCaught: caught(good), goodTotal: good.length,
+        maybeCaught: caught(maybe), maybeTotal: maybe.length,
         baseline: state.baseline };
     }),
 
