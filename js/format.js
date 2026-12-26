@@ -1,3 +1,4 @@
+import { SPECIES } from './data.js';
 import { worthIt } from './score.js';
 
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -87,12 +88,25 @@ export function notices({ weather, weatherAt, dnr, errors, loading, unchecked, n
 // "75?" when the wind forecast is missing, so the real score may be lower.
 export const scoreText = ({ score, unsure }) => `${score}${unsure ? '?' : ''}`;
 
-export function outlookText({ sooner, later, worthIt, unsure }, now) {
-  const when = hour => `${hourText(hour.start, now)} (${hour.score})`;
+// "walleye at Lake Macbride, shore only"
+export function fishAt({ water, speciesId, mode, shoreOnly, boatOnly }) {
+  const limits = [mode === 'ice' && 'ice fishing', boatOnly ? 'boat only' : shoreOnly && 'shore only'].filter(Boolean);
+  return [`${SPECIES[speciesId].name.toLowerCase()} ${water.kind === 'river' ? 'on the' : 'at'} ${water.name}`, ...limits].join(', ');
+}
+
+export const capital = text => text[0].toUpperCase() + text.slice(1);
+
+export function outlookText({ now: current, sooner, later, worthIt, unsure }, now) {
+  // A later pick's warnings are said here too, unless the pick for now already has them.
+  const known = current.pick?.warnings ?? [];
+  const when = ({ start, score, pick }) => {
+    const warnings = pick?.warnings?.filter(w => !known.includes(w)) ?? [];
+    return `${hourText(start, now)} (${score})${pick?.water ? `: ${fishAt(pick)}` : ''}.${warnings.map(w => ` Warning: ${w.replace(/\.$/, '')}.`).join('')}`;
+  };
   const note = unsure ? ' Wind forecast is missing for some hours.' : '';
-  if (!worthIt) return `Nothing ${unsure ? 'with a full forecast ' : ''}reaches 45 in the next 48 hours.${later ? ` The least bad hour is ${when(later)}.` : ''}${note}`;
+  if (!worthIt) return `No hour ${unsure ? 'with a full forecast ' : ''}is better than Stay home in the next 48 hours.${later ? ` The least bad is ${when(later)}` : ''}${note}`;
   if (!later) return `Nothing in the next 48 hours is clearly better than now.${note}`;
-  return `${sooner ? `Better at ${when(sooner)}. ` : ''}Best at ${when(later)}.${note}`;
+  return `${sooner ? `Better at ${when(sooner)} ` : ''}Best at ${when(later)}${note}`;
 }
 
 export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)} (${later.score})` : 'About as good now as it gets';

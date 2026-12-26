@@ -15,51 +15,37 @@
   <p>Cedar Rapids</p>
 </header>
 <main>
+  <section id="now">
+    <div id="hours-now" role="status" aria-live="polite"><h2 tabindex="-1">Checking the next 48 hours…</h2></div>
+    <p id="to-log" hidden><a href="#review" id="to-log-link"></a></p>
+  </section>
+
+  <nav aria-label="On this page">
+    <a href="#places" id="to-places" hidden>Locations</a>
+    <a href="#picks">This week</a>
+    <a href="#trips">My trips</a>
+  </nav>
+
   <div class="fields">
     <label>Fish <select id="species"><option value="any">Any fish</option></select></label>
     <label>From
       <select id="access">
-        <option value="any">Shore + boat</option>
+        <option value="any">Either</option>
         <option value="shore">Shore</option>
         <option value="boat">Boat</option>
       </select>
     </label>
-    <label>When
-      <select id="when">
-        <option value="any">Any day</option>
-        <option value="weekends">Weekends</option>
-        <option value="evenings">Evenings and weekends</option>
-      </select>
-    </label>
   </div>
 
-  <section id="home" class="ask" aria-label="Home screen" hidden>
-    <p>Add this page to your home screen before you log trips, using the browser's Share or menu button. Trips logged in the browser may not carry over.</p>
-    <button id="home-done">Got it</button>
-  </section>
-
-  <section id="baseline" class="ask" aria-label="Your past trips" hidden>
-    <form id="baseline-form">
-      <label for="baseline-count">Of your last 10 trips, about how many caught fish?</label>
-      <select id="baseline-count" required><option value="">Choose</option></select>
-      <button>Save</button>
-      <button type="button" id="baseline-skip">Skip</button>
-    </form>
-  </section>
-
-  <section id="review" hidden>
-    <h2 tabindex="-1">How did it go?</h2>
-    <p>Only log trips you took.</p>
-    <div id="review-list"></div>
-  </section>
-
-  <section id="hours" hidden>
-    <div id="hours-now" role="status" aria-live="polite"></div>
-    <div class="hours-scroll">
-      <div id="hours-chart" class="hours-chart" role="slider" tabindex="0" aria-label="Score by hour, next 48 hours" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0"></div>
+  <section id="hours" aria-label="Score by hour" hidden>
+    <div id="hours-legend"></div>
+    <div class="graph">
+      <div class="hours-scroll">
+        <div id="hours-chart" class="hours-chart" role="slider" tabindex="0" aria-label="Score by hour, next 48 hours" aria-valuemin="0" aria-valuemax="47" aria-valuenow="0"></div>
+      </div>
     </div>
-    <p id="hours-hint">Each line is a fish. The numbers are the best one's score. Scroll sideways for later hours, and tap one for details.</p>
     <div id="hours-detail"></div>
+    <p id="hours-hint">Each line is a fish, and the numbers are the best one's score. Tap an hour for its details, and scroll sideways for later ones.</p>
   </section>
 
   <section id="places" hidden>
@@ -75,6 +61,13 @@
 
   <section id="picks">
     <div id="headline" role="status" aria-live="polite"><h2 tabindex="-1">Loading…</h2></div>
+    <label class="when">When
+      <select id="when">
+        <option value="any">Any day</option>
+        <option value="weekends">Weekends</option>
+        <option value="evenings">Evenings and weekends</option>
+      </select>
+    </label>
     <p>The score ranks picks against each other. It's not a percent chance. <a href="#how">How this works</a></p>
     <div id="cards"></div>
     <details id="more" hidden>
@@ -95,6 +88,23 @@
 
   <section id="trips">
     <h2 tabindex="-1">My trips</h2>
+    <div id="review" hidden>
+      <h3>How did it go?</h3>
+      <p>Only log trips you took.</p>
+      <div id="review-list"></div>
+    </div>
+    <div id="home" class="ask" hidden>
+      <p>Add this page to your home screen before you log trips, using the browser's Share or menu button. Trips logged in the browser may not carry over.</p>
+      <button id="home-done">Got it</button>
+    </div>
+    <div id="baseline" class="ask" hidden>
+      <form id="baseline-form">
+        <label for="baseline-count">Of your last 10 trips, about how many caught fish?</label>
+        <select id="baseline-count" required><option value="">Choose</option></select>
+        <button>Save</button>
+        <button type="button" id="baseline-skip">Skip</button>
+      </form>
+    </div>
     <div id="tally"></div>
     <details id="trip-details">
       <summary id="trip-title"></summary>
@@ -136,9 +146,9 @@
     <p>The score is a ranking, not a percent chance. It combines water temperature, time of day, how common the fish is in that water, and, on rivers, whether the water is rising or falling. Clouds raise walleye and bass scores by day. A DNR report counts for up to half, fading to nothing at 21 days old, but a Good or Excellent one never lowers a score.</p>
 
     <h3>Hourly scores</h3>
-    <p>The graph shows the best score at any water for each of the next 48 hours, for the fish and access you chose. It ignores the "When" filter. It starts from the same score as the picks, then takes points off for wind, cold, heat, rain and snow. So an hour can score lower than the pick below it. Each water under "Hourly by location" is scored the same way, using its own best fish for the hour. The amounts taken off are judgment, not research.</p>
+    <p>The graph shows the best score at any water for each of the next 48 hours, for the fish and access you chose. The "When" menu is only for the picks below it. It starts from the same score as the picks, then takes points off for wind, cold, heat, rain and snow. So an hour can score lower than the pick below it. Each water under "Hourly by location" is scored the same way, using its own best fish for the hour. The amounts taken off are judgment, not research.</p>
     <p>Each fish has its own line, and the number is the best one's score. Overall, a fish's line is its best water for that hour, so two lines can be for different waters.</p>
-    <p>The background shows what a height means. Red is under 45, Stay home. Green is 65 or more. Those hours say Good, or Go when a recent DNR report backs them up. When the best score is only Good, the details name the best Go for that hour, if there is one. An hour with no safe place to fish scores 0.</p>
+    <p>The background shows what a height means. Red is under 45, Stay home. Amber is 45 to 64, Maybe. Green is 65 or more. Those hours say Good, or Go when a recent DNR report backs them up. When the best score is only Good, the page also names the best Go for that hour, if there is one. An hour with no safe place to fish scores 0.</p>
     <p>A gray stripe, or a ? after a score, means the wind forecast is missing. The real score may be lower, so that hour is never called the best.</p>
 
     <h3>Go, Maybe and Stay home</h3>
