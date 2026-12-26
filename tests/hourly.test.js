@@ -79,10 +79,11 @@ const scored = scores => scores.map((score, i) => ({ start: TODAY + (19 + i) * H
 test('the top line compares now with later', () => {
   const say = scores => outlookText(outlook(scored(scores)), TODAY + 19 * H);
   const flat = (n, score) => range(0, n, () => score);
-  assert.equal(say([38, ...flat(9, 40), 65, ...flat(6, 50), 80, 70]), 'Better at Thu 5 AM (65). Best at Thu noon (80).');
-  assert.equal(say([80, 82, 60]), 'Nothing in the next 48 hours is clearly better than now.');
-  assert.equal(say([20, 21, 35]), 'No hour is better than Stay home in the next 48 hours. The least bad is 9 PM (35).');
-  assert.equal(say([null, 60]), 'Best at 8 PM (60).');
+  assert.equal(say([38, ...flat(9, 40), 65, ...flat(6, 50), 80, 70]), 'It gets better at Thu 5 AM (score 65). The best time is Thu noon (score 80).');
+  assert.equal(say([80, 82, 60]), 'Now is about as good as it gets in the next 48 hours.');
+  assert.equal(say([20, 21, 35]), 'Fishing looks poor for the next 48 hours. The best time is 9 PM (score 35).');
+  assert.equal(say([null, 60]), 'The best time is 8 PM (score 60).');
+  assert.equal(say([20, 21, 22]), 'Fishing looks poor for the next 48 hours. No hour is clearly better than now.');
   assert.equal(placeText(outlook(scored([20, 21, 35])), TODAY + 19 * H), 'Best: 9 PM, 35');
   assert.equal(placeText(outlook(scored([80, 82, 60])), TODAY + 19 * H), 'About as good now as it gets');
   assert.equal(outlook(scored([null, null])), null);
@@ -91,10 +92,10 @@ test('the top line names the fish and water of a better hour, with any new warni
   const pick = (speciesId, warnings, more) => ({ water: { name: 'Lake Macbride' }, speciesId, warnings, ...more });
   const say = picks => outlookText(outlook(scored([50, 80]).map((h, i) => ({ ...h, pick: picks[i] }))), TODAY + 19 * H);
   const ice = 'Ice may be forming. Stay off it.';
-  assert.equal(say([pick('bass', []), pick('walleye', [])]), 'Best at 8 PM (80): walleye at Lake Macbride.');
+  assert.equal(say([pick('bass', []), pick('walleye', [])]), 'The best time is 8 PM, for walleye at Lake Macbride (score 80).');
   assert.equal(say([pick('bass', []), pick('crappie', [ice], { boatOnly: true })]),
-    `Best at 8 PM (80): crappie at Lake Macbride, boat only. Warning: ${ice}`);
-  assert.equal(say([pick('bass', [ice]), pick('walleye', [ice], { shoreOnly: true })]), 'Best at 8 PM (80): walleye at Lake Macbride, shore only.');
+    `The best time is 8 PM, for crappie at Lake Macbride, boat only (score 80). Warning: ${ice}`);
+  assert.equal(say([pick('bass', [ice]), pick('walleye', [ice], { shoreOnly: true })]), 'The best time is 8 PM, for walleye at Lake Macbride, shore only (score 80).');
   assert.equal(fishAt(pick('walleye', [], { water: { name: 'Cedar River', kind: 'river' } })), 'walleye on the Cedar River');
   assert.equal(fishAt(pick('walleye', [], { mode: 'ice' })), 'walleye at Lake Macbride, ice fishing');
 });
