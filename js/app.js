@@ -258,7 +258,7 @@ function drawHours(now, loading) {
     el('h2', { tabIndex: -1 }, current.score === null ? 'Now: no score' : `Now: ${scoreText(current)} `,
       current.label ? el('span', { className: `label ${levelOf(current.score)}` }, current.label) : null),
     el('p', { className: 'where' }, !pick ? `${current.reason}.`
-      : current.label === 'Stay home' ? `Least bad: ${fishAt(pick)}` : capital(fishAt(pick))),
+      : current.label === 'Stay home' ? `Best option: ${fishAt(pick)}` : capital(fishAt(pick))),
     pick?.warnings.length ? el('p', {}, pick.warnings.map(w => el('strong', {}, `Warning: ${w} `))) : null,
     goLine(current.go),
     view ? el('p', {}, outlookText(view, now)) : null);
@@ -276,9 +276,9 @@ function drawHeadline(state, groups, count, unchecked, loading, now) {
     maybes: ['No Go picks this week', 'Here are the best Maybes.'],
     filteredGoods: ['No Go picks with these filters', 'Here are the best Good picks.'],
     filteredMaybes: ['No Go picks with these filters', 'Here are the best Maybes.'],
-    filteredLow: ['Nothing scores well with these filters', "Here's the best of what's left."],
-    nothing: ["Nothing's worth the drive this week", "Here's the best of what's left."],
-    nothingChecked: ['Nothing good in the times we could check', "Here's the best of what's left."],
+    filteredLow: ['Nothing scores well with these filters', "This one scores highest, but it's still Stay home."],
+    nothing: ["Nothing's worth the drive this week", "This one scores highest, but it's still Stay home."],
+    nothingChecked: ['Nothing good in the times we could check', "This one scores highest, but it's still Stay home."],
   }[state];
   fill($('headline'),
     el('h2', { tabIndex: -1 }, title),

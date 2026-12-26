@@ -105,12 +105,15 @@ export function outlookText({ now: current, sooner, later, worthIt, unsure }, no
   const known = current.pick?.warnings ?? [];
   const when = ({ start, score, pick }) => {
     const warnings = pick?.warnings?.filter(w => !known.includes(w)) ?? [];
-    return `${hourText(start, now)} (${score})${pick?.water ? `: ${fishAt(pick)}` : ''}.${warnings.map(w => ` Warning: ${w.replace(/\.$/, '')}.`).join('')}`;
+    return `${hourText(start, now)}${pick?.water ? `, for ${fishAt(pick)}` : ''} (score ${score}).${warnings.map(w => ` Warning: ${w.replace(/\.$/, '')}.`).join('')}`;
   };
   const note = unsure ? ' Wind forecast is missing for some hours.' : '';
-  if (!worthIt) return `No hour ${unsure ? 'with a full forecast ' : ''}is better than Stay home in the next 48 hours.${later ? ` The least bad is ${when(later)}` : ''}${note}`;
-  if (!later) return `Nothing in the next 48 hours is clearly better than now.${note}`;
-  return `${sooner ? `Better at ${when(sooner)} ` : ''}Best at ${when(later)}${note}`;
+  if (!worthIt) {
+    const poor = unsure ? 'Fishing looks poor in every hour with a full forecast.' : 'Fishing looks poor for the next 48 hours.';
+    return `${poor} ${later ? `The best time is ${when(later)}` : 'No hour is clearly better than now.'}${note}`;
+  }
+  if (!later) return `Now is about as good as it gets in the next 48 hours.${note}`;
+  return `${sooner ? `It gets better at ${when(sooner)} ` : ''}The best time is ${when(later)}${note}`;
 }
 
 export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)}, ${later.score}` : 'About as good now as it gets';
