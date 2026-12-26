@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildHours, lightMix, outlook, weatherFactors } from '../js/hourly.js';
+import { buildHours, lightMix, outlook, pinnedFirst, weatherFactors } from '../js/hourly.js';
 import { numbered } from '../js/chart.js';
 import { fishAt, hourText, outlookText, placeText } from '../js/format.js';
 import { WATERS } from '../js/data.js';
@@ -83,7 +83,7 @@ test('the top line compares now with later', () => {
   assert.equal(say([80, 82, 60]), 'Nothing in the next 48 hours is clearly better than now.');
   assert.equal(say([20, 21, 35]), 'No hour is better than Stay home in the next 48 hours. The least bad is 9 PM (35).');
   assert.equal(say([null, 60]), 'Best at 8 PM (60).');
-  assert.equal(placeText(outlook(scored([20, 21, 35])), TODAY + 19 * H), 'Best: 9 PM (35)');
+  assert.equal(placeText(outlook(scored([20, 21, 35])), TODAY + 19 * H), 'Best: 9 PM, 35');
   assert.equal(placeText(outlook(scored([80, 82, 60])), TODAY + 19 * H), 'About as good now as it gets');
   assert.equal(outlook(scored([null, null])), null);
 });
@@ -106,6 +106,16 @@ test('the graph numbers every third hour, the chosen one and the best one, witho
   assert.deepEqual(shown([0, null, null, 0], 0), { best: -1, shown: [0, 3] });
   const unsure = scored([50, 90, 60]).map((h, i) => ({ ...h, unsure: i === 1 }));
   assert.equal(numbered(unsure, 0).best, 2); // an hour with no wind forecast is never called the best
+});
+test('pinned waters go first and always show', () => {
+  const places = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(code => ({ water: { code } }));
+  const order = pinned => {
+    const { places: list, show } = pinnedFirst(places, pinned);
+    return [list.map(p => p.water.code).join(''), show];
+  };
+  assert.deepEqual(order([]), ['ABCDEFG', 5]);
+  assert.deepEqual(order(['F', 'C', 'gone']), ['CFABDEG', 5]);
+  assert.deepEqual(order(['G', 'F', 'E', 'D', 'C', 'B']), ['BCDEFGA', 6]);
 });
 test('hour names', () => {
   assert.equal(hourText(TODAY + 13 * H, NOW), '1 PM');

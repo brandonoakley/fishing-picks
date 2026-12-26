@@ -10,7 +10,7 @@ const USGS = 'https://api.waterdata.usgs.gov/ogcapi/v0/collections';
 // A sensor in icy water can read just below 0.
 const COLDEST_C = -5;
 const MESSAGES = {
-  weather: 'Weather data could not be read.', rivers: 'River data could not be read.', dnr: 'DNR reports could not be read.',
+  weather: "Couldn't get the forecast. Check your signal, then tap Retry.", rivers: "Couldn't get river levels.", dnr: "Couldn't get the DNR reports.",
 };
 const TEMP_SITES = WATERS.flatMap(w => w.tempSites ?? []);
 const FLOW_SITES = WATERS.flatMap(w => w.flowSite ?? []);

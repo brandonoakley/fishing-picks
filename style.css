@@ -23,12 +23,18 @@ body {
 }
 h1, h2, h3, p, ul { margin: 0 0 .6rem; }
 h1 { font-size: 1.7rem; line-height: 1.2; margin: 0; }
+/* About 70 letters a line. */
+p, li { max-width: 31rem; }
 h2 { font-size: 1.35rem; line-height: 1.25; }
 h3 { font-size: 1.1rem; line-height: 1.3; }
 section { margin-top: 1.75rem; }
 a { color: var(--link); }
 #picks > p a { display: inline-block; padding: .55rem 0; }
 #how a { display: block; padding: .55rem 0; }
+#how > h3 { margin: 1.5rem 0 .4rem; }
+#how details { border-top: 1px solid var(--line); }
+#how summary { padding: .7rem 0; }
+#how summary h3 { display: inline; }
 :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
 label { display: block; font-weight: 600; margin-bottom: .75rem; }
@@ -92,13 +98,19 @@ nav a, #to-log a { display: inline-block; padding: .55rem 0; font-weight: 600; }
 .place { border: 2px solid var(--line); border-radius: .5rem; margin-bottom: .75rem; }
 .place summary { padding: .6rem .75rem; list-style: none; }
 .place summary::-webkit-details-marker { display: none; }
+/* A long name wraps beside its label. With large text, the label drops below it. */
+.place summary .top > :first-child { flex: 1 1 8rem; }
 .place .top { align-items: baseline; gap: .5rem; margin: 0; }
-.place .best { font-weight: 400; margin: .2rem 0 .4rem; }
+.place .best { font-weight: 700; margin: .2rem 0 .4rem; }
 .place .best::before { content: "\25B8"; display: inline-block; width: 1.1rem; }
 .place[open] .best::before { content: "\25BE"; }
 .place[open] .small { display: none; }
 .place .graph { margin: 0 .75rem .75rem; }
 .place .legend { margin: 0 .75rem .75rem; }
+/* An opened pick is the row's own content, not a card inside a card. */
+.place.pick article { margin: 0; border-width: 1px 0 0; border-radius: 0; }
+.pick .best { font-weight: 400; }
+.place > button { margin: 0 .75rem .75rem; }
 .place article { margin: 0 .75rem .75rem; }
 #hours-hint { font-size: .9rem; }
 .bad { --level: var(--bad); }
@@ -107,7 +119,7 @@ article { border: 2px solid var(--line); border-left: .6rem solid var(--level); 
 .go { --level: var(--go); }
 .maybe { --level: var(--maybe); }
 .home { --level: var(--home); }
-.top { display: flex; flex-wrap: wrap; gap: .25rem .5rem; justify-content: space-between; align-items: center; font-weight: 700; }
+.top { max-width: none; display: flex; flex-wrap: wrap; gap: .25rem .5rem; justify-content: space-between; align-items: center; font-weight: 700; }
 .label { display: inline-block; font-weight: 700; background: var(--level); color: var(--on-label); padding: .15rem .7rem; border-radius: .4rem; }
 .time { font-size: 1.15rem; font-weight: 700; }
 .warning { background: var(--warn-bg); color: var(--warn-text); border: 2px solid currentColor; border-radius: .4rem; padding: .4rem .6rem; font-weight: 600; }

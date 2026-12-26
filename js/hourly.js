@@ -122,6 +122,13 @@ export function buildHours({ weather, rivers, dnr, now }, filters = {}) {
   };
 }
 
+// The person's pinned waters first, each part keeping its order. Five show at first, or every pinned one if that's more.
+export function pinnedFirst(places, pinned) {
+  const isPinned = ({ water }) => pinned.includes(water.code);
+  const first = places.filter(isPinned);
+  return { places: [...first, ...places.filter(p => !isPinned(p))], show: Math.max(5, first.length) };
+}
+
 // What the top line says: now, and whether a later hour is clearly better. An unsure hour is never the better one.
 export function outlook(hours) {
   const now = hours[0];

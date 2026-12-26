@@ -1,13 +1,14 @@
 import { SPECIES, WATERS } from './data.js';
 import { loadAll } from './sources.js';
 import { buildPicks, groupPicks } from './picks.js';
-import { HOURS_SHOWN, buildHours, outlook } from './hourly.js';
+import { HOURS_SHOWN, buildHours, outlook, pinnedFirst } from './hourly.js';
+import { MAYBE } from './score.js';
 import { drawAxis, drawChart, drawSmallChart, hourAt, levelOf } from './chart.js';
 import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
   STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
-  hourText, scoreText, fishAt, capital, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, tallyText,
+  hourText, scoreText, fishAt, capital, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, splitGroups, tallyText,
 } from './format.js';
 
 const MIN = 60e3;
@@ -45,6 +46,8 @@ let data = { weather: null, weatherAt: null, rivers: { readings: {}, flow: {} },
 let started = 0, finished = 0, startedAt = 0; // loads, numbered in the order they began
 let showAllReviews = false;
 let showAllPlaces = false;
+let moreShown = 10;
+const opened = new Set(); // picks opened in the longer list, by water and fish
 let deleting = null; // the trip waiting for a yes
 let copied = null; // the text last copied or offered for copying
 
@@ -78,24 +81,42 @@ const reasonList = reasons => el('ul', { className: 'reasons' }, reasons.map(({ 
   el('span', { className: 'mark', ariaHidden: 'true' }, good ? '+' : '-'),
   el('span', { className: 'sr-only' }, good ? 'Good: ' : 'Bad: '), text)));
 
-function card({ lead, also }, now) {
-  const { water, speciesId, label, score, window, c, measured, mode, warnings, reasons,
+const LEVELS = { Go: 'go', Maybe: 'maybe', 'Stay home': 'bad' };
+const pickName = ({ water, speciesId, mode }) => `${water.name}: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`;
+
+// inRow leaves out what the row above it already says.
+function card({ lead, also }, now, inRow = false) {
+  const { water, label, score, window, c, measured, warnings, reasons,
     whyNotGo, dnrReport, dnrTip, lure } = lead;
-  return el('article', { className: { Go: 'go', Maybe: 'maybe', 'Stay home': 'home' }[label] },
-    el('p', { className: 'top' }, el('span', { className: 'label' }, label), el('span', {}, `Score ${score}`)),
-    el('h3', {}, `${water.name}: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`),
-    el('p', { className: 'time' }, windowText(window, now)),
+  return el('article', { className: LEVELS[label] },
+    inRow ? null : el('p', { className: 'top' }, el('span', { className: 'label' }, label), el('span', {}, `Score ${score}`)),
+    warnings.map(warning),
+    inRow ? null : [el('h3', {}, pickName(lead)), el('p', { className: 'time' }, windowText(window, now))],
     whyNotGo ? el('p', {}, whyNotGo) : null,
     limits(lead),
     water.rule ? el('p', {}, water.rule) : null,
     el('p', {}, `Water ${tempText(c, measured)}`),
-    warnings.map(warning),
     el('p', {}, dnrReport),
     reasonList(reasons),
     also.length ? [el('p', { className: 'also' }, 'Also good:'), el('ul', {}, also.map(p => alsoGood(p, lead, now)))] : null,
     dnrTip ? el('p', {}, `DNR tip (${dateText(dnrTip.date)}): ${dnrTip.text}`) : null,
     el('p', {}, `Try: ${lure}`),
     el('p', {}, `Confidence: ${lead.confidence}`));
+}
+
+// One line for a pick in the longer list, which opens to its full card.
+function row(group, now) {
+  const { water, speciesId, score, label, window, warnings } = group.lead, key = `${water.code}|${speciesId}`, open = opened.has(key);
+  return el('details', { className: 'place pick', open, ontoggle: event => {
+    if (event.target.open === opened.has(key)) return;
+    if (event.target.open) opened.add(key);
+    else opened.delete(key);
+    draw();
+  } }, el('summary', { id: `pick-${key}` },
+    el('p', { className: 'top' }, el('span', {}, pickName(group.lead)),
+      el('span', { className: `label ${LEVELS[label]}` }, `${score} ${label}`)),
+    el('p', { className: 'best' }, windowText(window, now), open ? null : warnings.map(w => el('strong', {}, ` Warning: ${w}`)))),
+  open ? card(group, now, true) : null);
 }
 
 const limits = ({ shoreOnly, boatOnly }) =>
@@ -116,6 +137,7 @@ function hourDetail({ start, score, label, pick, go, reason, unsure, weather }, 
     place ? limits(pick) : null,
     water.rule ? el('p', {}, water.rule) : null,
     goLine(go),
+    label === 'Good' ? el('p', {}, el('a', { href: '#go-rule' }, "Why isn't this a Go?")) : null,
     warnings.map(warning),
     unsure ? el('p', {}, 'The real score may be lower.') : null,
     reasonList([...reasons, ...weather.map(text => ({ good: false, text }))]),
@@ -163,15 +185,26 @@ function createGraph(chart, key, detail, place) {
   return draw;
 }
 
-const scoreChip = ({ score, label, unsure }) =>
-  label ? el('span', { className: `label ${levelOf(score)}` }, `${scoreText({ score, unsure })} ${label}`) : null;
+const pinnedWaters = () => {
+  const { pinned } = trips.filters();
+  return Array.isArray(pinned) ? pinned : [];
+};
+
+const scoreChip = ({ score, label, unsure }, when = '') =>
+  label ? el('span', { className: `label ${levelOf(score)}` }, `${when}${scoreText({ score, unsure })} ${label}`) : null;
 
 // Each water keeps its own elements, so a redraw leaves it open and scrolled where it was.
 const placeRows = new Map(WATERS.map(({ code, name }) => {
   const summary = el('summary', {}), key = el('div', {}), detail = el('div', {});
   const chart = el('div', { className: 'hours-chart', role: 'slider', tabIndex: 0,
     ariaLabel: `Score by hour at ${name}, next 48 hours`, ariaValueMin: 0, ariaValueMax: HOURS_SHOWN - 1 });
-  const row = el('details', { className: 'place' }, summary, key,
+  const pin = button(`pin-${code}`, '', () => {
+    const pinned = pinnedWaters();
+    trips.setFilters({ ...trips.filters(), pinned: pinned.includes(code) ? pinned.filter(c => c !== code) : [...pinned, code] });
+    draw();
+    pin.focus();
+  });
+  const row = el('details', { className: 'place' }, summary, pin, key,
     el('div', { className: 'graph' }, el('div', { className: 'hours-scroll' }, chart)), detail);
   const drawGraph = createGraph(chart, key, detail, true);
   let hours = [];
@@ -180,19 +213,22 @@ const placeRows = new Map(WATERS.map(({ code, name }) => {
   row.ontoggle = () => drawOpen(Date.now());
   return [code, { row, draw(next, now) {
     hours = next;
-    const view = outlook(hours);
+    const view = outlook(hours), pinned = pinnedWaters().includes(code);
+    pin.textContent = pin.ariaLabel = pinned ? `Unpin ${name}` : `Pin ${name} to the top`;
     fill(summary,
-      el('p', { className: 'top' }, el('span', {}, name), scoreChip(hours[0])),
+      el('p', { className: 'top' }, el('span', {}, name, pinned ? ' (pinned)' : null), scoreChip(hours[0], 'Now ')),
       el('p', { className: 'best' }, view ? placeText(view, now) : `${hours[0].reason}.`),
-      drawSmallChart(hours, `${code}-small`));
+      // A flat line of Stay home hours says nothing the words don't.
+      hours.some(h => h.score >= MAYBE) ? drawSmallChart(hours, `${code}-small`) : null);
     drawOpen(now);
   } }];
 }));
 
 function drawPlaces(places, now) {
   $('places').hidden = $('to-places').hidden = !places.length;
-  const open = places.filter(p => p.open), none = places.filter(p => !p.open);
-  const shown = open.slice(0, showAllPlaces ? open.length : 5);
+  const none = places.filter(p => !p.open);
+  const { places: open, show } = pinnedFirst(places.filter(p => p.open), pinnedWaters());
+  const shown = open.slice(0, showAllPlaces ? open.length : show);
   const rows = shown.map(({ water, hours }) => {
     const { row, draw } = placeRows.get(water.code);
     draw(hours, now);
@@ -229,8 +265,7 @@ function drawHours(now, loading) {
   drawAllGraph(all, now);
 }
 
-function drawHeadline(state, groups, unchecked, loading, now) {
-  const count = Math.min(5, groups.length);
+function drawHeadline(state, groups, count, unchecked, loading, now) {
   const [title, text] = {
     loading: ['Loading…', 'Getting weather, rivers and DNR reports.'],
     noWeather: ['No picks without weather', null],
@@ -326,18 +361,15 @@ function drawTrips(now) {
 }
 
 function drawUpdated(now) {
-  const { weather, weatherAt, rivers, dnr, errors } = data;
+  const { weather, weatherAt, rivers, dnr } = data;
   const riverText = ({ name, flowSite }) => {
     const level = currentFlow(rivers.flow[flowSite] ?? [], now);
     return level ? `${name}: level read ${agoText(level.time, now)}.`
       : `${name}: River level unknown, check before you go.`;
   };
   const lines = finished ? [
-    errors.weather?.message,
     weather && `Weather: updated ${agoText(weatherAt, now)}.`,
-    errors.rivers?.message,
     ...WATERS.filter(w => w.flowSite).map(riverText),
-    errors.dnr?.message,
     dnr ? dnrText(dnr.collected, now) : "The scores don't include DNR reports.",
   ] : ['Loading…'];
   fill($('updated'), lines.filter(Boolean).map(line => el('p', {}, line)));
@@ -348,16 +380,17 @@ function draw() {
   const { picks, notRecommended, alsoReported, unchecked } = buildPicks({ ...data, now });
   const groups = groupPicks(picks, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
   const state = headline({ weather: data.weather, loading, picks, groups, unchecked });
-  const top = groups.slice(0, 5), more = groups.slice(5);
+  const { top, more } = splitGroups(groups);
 
   drawHours(now, loading);
-  drawHeadline(state, groups, unchecked, loading, now);
+  drawHeadline(state, groups, top.length, unchecked, loading, now);
   fill($('cards'), top.map(g => card(g, now)));
   $('more').hidden = !more.length;
   fill($('more-title'), `More picks (${more.length})`);
-  fill($('more-cards'), more.map(g => card(g, now)));
+  fill($('more-cards'), more.slice(0, moreShown).map(g => row(g, now)), more.length > moreShown
+    ? button('more-next', `Show ${Math.min(10, more.length - moreShown)} more`, () => { moreShown += 10; draw(); }) : null);
   if (!isUpdating({ ...data, loading, now })) {
-    trips.remember([...top, ...($('more').open ? more : [])].flatMap(shownIn), now);
+    trips.remember([...top, ...more.filter(({ lead }) => $('more').open && opened.has(`${lead.water.code}|${lead.speciesId}`))].flatMap(shownIn), now);
   }
 
   // Without weather every water is listed as missing a forecast, which the headline already says.
@@ -463,6 +496,11 @@ $('restore').onsubmit = event => {
   draw();
 };
 
+// A link to a closed part of "How this works" opens it.
+document.addEventListener('click', event => {
+  const target = document.querySelector(event.target.closest?.('a[href^="#"]')?.getAttribute('href') ?? '#none');
+  if (target?.tagName === 'DETAILS') target.open = true;
+});
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 5 * MIN);
 load();
