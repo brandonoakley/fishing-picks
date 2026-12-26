@@ -35,7 +35,7 @@ function checkTrip(t) {
 function checkSaved(p) {
   if (!knownPick(p) || typeof p.id !== 'string' || !Number.isFinite(p.end) || !knownPlace(p.waterCode, p.speciesId)) return null;
   const { id, waterCode, speciesId, windowId, start, end, score, label } = p;
-  return { id, waterCode, speciesId, windowId, start, end, score, label };
+  return { id, waterCode, speciesId, windowId, start, end, score, label, ...(p.skipped === true && { skipped: true }) };
 }
 
 const emptyState = () => ({ version: 1, saved: [], trips: [], baseline: undefined, filters: {} });
@@ -141,9 +141,22 @@ export function createTrips(storage) {
 
     toReview(now) {
       return run(state => state.saved
-        .filter(p => p.start <= now && now - p.start <= 3 * DAY && !state.trips.some(t => t.id === p.id))
+        .filter(p => p.end <= now && now - p.start <= 3 * DAY && !p.skipped && !state.trips.some(t => t.id === p.id))
         .sort((a, b) => b.start - a.start));
     },
+
+    // Not a trip: it leaves the review list and is never counted.
+    skip(pickId, skipped = true) {
+      return run(state => {
+        const pick = state.saved.find(p => p.id === pickId);
+        if (!pick) return false;
+        if (skipped) pick.skipped = true;
+        else delete pick.skipped;
+        return true;
+      });
+    },
+
+    skipped: () => run(state => state.saved.filter(p => p.skipped).map(p => p.id)),
 
     log(pickId, caught) {
       // What the first run did, so a replay neither needs the saved pick nor revives a removed trip.
@@ -202,6 +215,7 @@ export function createTrips(storage) {
     exportText: () => run(({ version, trips, baseline }) => JSON.stringify({ version, trips, baseline }, null, 1)),
 
     restore(text) {
+      if (typeof text === 'string' && !text.trim()) return { ok: false, message: 'Paste your copied trips first.', added: 0 };
       const value = typeof text === 'string' && text.length <= 1e6 ? parse(text) : null;
       const incoming = value?.trips.map(checkTrip);
       if (!incoming || incoming.includes(null) || !(value.baseline === undefined || isBaseline(value.baseline))) {

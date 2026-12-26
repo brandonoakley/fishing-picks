@@ -128,6 +128,7 @@ test('review rows: newest first, logged ones keep their place and leave after 3 
   const rows = now => reviewRows({ waiting: [a], logged, trips, now });
   assert.deepEqual(rows(FRIDAY), [{ ...b, caught: true }, a, { ...old, caught: false }]);
   assert.deepEqual(rows(FRIDAY + 1), [{ ...b, caught: true }, a]);
+  assert.deepEqual(reviewRows({ waiting: [], logged, trips: [], skipped: ['b', 'elsewhere'], now: FRIDAY }), [{ ...b, skipped: true }]);
 });
 
 test('a failed refresh keeps the last good data and its age', () => {
@@ -152,5 +153,7 @@ test('the tally leaves out parts with no trips', () => {
   assert.equal(text({ ...go, baseline: null }), `Go picks: caught fish on 2 of 3.${NOTE}`);
   assert.equal(text(maybe), `Maybe picks: caught fish on 4 of 9.${NOTE}`);
   assert.equal(text({}), 'No Go or Maybe picks logged yet.');
+  assert.equal(text({ logged: 1 }), '1 trip logged. None were from Go or Maybe picks yet.');
+  assert.equal(text({ logged: 2 }), '2 trips logged. None were from Go or Maybe picks yet.');
   assert.equal(text({ baseline: 0 }), 'No Go or Maybe picks logged yet. Before the app: about 0 of 10.');
 });

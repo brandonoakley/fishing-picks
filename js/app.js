@@ -41,7 +41,7 @@ function browserStorage() {
 
 const trips = createTrips(browserStorage());
 const filterIds = ['species', 'access', 'when'];
-const logged = new Map(); // picks logged since the page opened, so they can be undone
+const logged = new Map(); // picks logged or skipped since the page opened, so they can be undone
 let data = { weather: null, weatherAt: null, rivers: { readings: {}, flow: {} }, dnr: null, errors: {} };
 let started = 0, finished = 0, startedAt = 0; // loads, numbered in the order they began
 let showAllReviews = false;
@@ -287,9 +287,9 @@ function drawHeadline(state, groups, count, unchecked, loading, now) {
 }
 
 function drawReview(now) {
-  const rows = reviewRows({ waiting: trips.toReview(now), logged, trips: trips.trips(), now });
+  const rows = reviewRows({ waiting: trips.toReview(now), logged, trips: trips.trips(), skipped: trips.skipped(), now });
   $('review').hidden = !rows.length;
-  const waiting = rows.filter(r => r.caught === undefined).length;
+  const waiting = rows.filter(r => r.caught === undefined && !r.skipped).length;
   $('to-log').hidden = !waiting;
   $('to-log-link').textContent = `How did it go? ${waiting} ${waiting === 1 ? 'pick' : 'picks'} to log`;
   fill($('review-list'),
@@ -303,18 +303,26 @@ function drawReview(now) {
         draw();
         $(`undo-${pick.id}`)?.focus();
       };
+      const skip = () => {
+        logged.set(pick.id, pick);
+        trips.skip(pick.id);
+        draw();
+        $(`undo-${pick.id}`)?.focus();
+      };
       const undo = () => {
-        trips.undo(pick.id);
+        if (pick.skipped) trips.skip(pick.id, false);
+        else trips.undo(pick.id);
         logged.delete(pick.id);
         draw();
         $(`caught-${pick.id}`)?.focus();
       };
       return el('li', {},
         el('p', {}, el('strong', {}, place), el('br'), `${time}. ${pick.label}, score ${pick.score}.`),
-        pick.caught === undefined
+        pick.caught === undefined && !pick.skipped
           ? [button(`caught-${pick.id}`, 'Caught fish', log(true), `Caught fish, ${name}`),
-            button(`nothing-${pick.id}`, 'Nothing', log(false), `Nothing, ${name}`)]
-          : [el('p', {}, el('strong', {}, `Logged: ${resultText(pick.caught)}`)),
+            button(`nothing-${pick.id}`, 'Nothing', log(false), `Nothing, ${name}`),
+            button(`skip-${pick.id}`, "Didn't go", skip, `Didn't go, ${name}`)]
+          : [el('p', {}, el('strong', {}, pick.skipped ? "Didn't go. Not counted." : `Logged: ${resultText(pick.caught)}`)),
             button(`undo-${pick.id}`, 'Undo', undo, `Undo, ${name}`)]);
     })),
     rows.length > 2 && !showAllReviews
@@ -327,7 +335,7 @@ function drawTrips(now) {
   $('baseline').hidden = tally.baseline !== undefined;
   fill($('tally'),
     notSaved(),
-    el('p', {}, tallyText(tally)));
+    el('p', {}, tallyText({ ...tally, logged: all.length })));
   $('trip-details').hidden = !all.length;
   fill($('trip-title'), `All trips (${all.length})`);
   fill($('trip-list'), all.map(trip => {

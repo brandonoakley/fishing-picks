@@ -44,7 +44,7 @@ test('a pick follows the latest score until its window starts, and stays if no l
   t.remember([pick()], SATURDAY - 2 * H);
   t.remember([pick({ score: 60, label: 'Maybe' })], SATURDAY - H);
   t.remember([], SATURDAY);
-  assert.deepEqual(t.toReview(SATURDAY), [{
+  assert.deepEqual(t.toReview(SATURDAY + 3 * H), [{
     id: pick().id, waterCode: 'KEP52', speciesId: 'crappie', windowId: 'dusk',
     start: SATURDAY, end: SATURDAY + 3 * H, score: 60, label: 'Maybe',
   }]);
@@ -56,13 +56,29 @@ test('Stay home picks are not saved', () => {
   assert.deepEqual(t.toReview(SUNDAY), []);
 });
 
-test('review covers started picks from the past 3 days, newest first', () => {
+test('review covers picks that have ended from the past 3 days, newest first', () => {
   const t = createTrips(memory());
   const later = pick({ start: SATURDAY + D });
   t.remember([pick(), later], SATURDAY - H);
-  assert.deepEqual(t.toReview(SATURDAY - 1), []);
+  assert.deepEqual(t.toReview(SATURDAY + 3 * H - 1), []); // still fishing
+  assert.equal(t.toReview(SATURDAY + 3 * H).length, 1);
   assert.deepEqual(t.toReview(SATURDAY + 2 * D).map(p => p.id), [later.id, pick().id]);
   assert.deepEqual(t.toReview(SATURDAY + 4 * D).map(p => p.id), [later.id]);
+});
+
+test('"Didn\'t go" clears a pick without counting it, survives a reload, and can be undone', () => {
+  const storage = memory(), t = createTrips(storage);
+  t.remember([pick()], SATURDAY - H);
+  assert.equal(t.skip('nope'), false);
+  assert.equal(t.skip(pick().id), true);
+  const again = createTrips(storage);
+  again.remember([pick()], SATURDAY + H); // still on screen
+  assert.deepEqual(again.toReview(SUNDAY), []);
+  assert.deepEqual(again.skipped(), [pick().id]);
+  assert.deepEqual(again.trips(), []);
+  assert.equal(again.tally().maybeTotal, 0);
+  assert.equal(again.skip(pick().id, false), true);
+  assert.equal(again.toReview(SUNDAY).length, 1);
 });
 
 test('unlogged picks are dropped after 14 days, logged ones are not', () => {
@@ -185,6 +201,10 @@ test('restore keeps the trip and baseline already here, and copies only known fi
   assert.equal(t.tally().baseline, 4);
 });
 
+test('an empty restore box asks for the trips', () => {
+  assert.equal(createTrips(memory()).restore(' \n').message, 'Paste your copied trips first.');
+});
+
 test('bad restore text changes nothing', () => {
   const storage = memory(), t = createTrips(storage);
   t.add(added);
@@ -248,7 +268,7 @@ test('a bad saved pick is dropped without making a copy', () => {
   const bad = [null, { ...good, start: 1e20 }, { ...good, score: 101 }, { ...good, speciesId: { toString: 1 } }];
   const storage = memory({ [KEY]: JSON.stringify({ version: 1, saved: [...bad, good], trips: [trip()] }) });
   const t = createTrips(storage);
-  assert.deepEqual(t.toReview(SATURDAY), [good]);
+  assert.deepEqual(t.toReview(SUNDAY), [good]);
   assert.deepEqual(t.trips(), [trip()]);
   assert.equal(storage.data.has(DAMAGED), false);
 });
