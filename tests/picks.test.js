@@ -40,7 +40,7 @@ test('a pick has every part the page needs', () => {
   assert.equal(p.id, `KEP52|crappie|${TODAY + 18.5 * H}`);
   assert.equal(p.water, WATERS.find(w => w.code === 'KEP52'));
   assert.deepEqual([p.score, p.label, p.lure, p.dnrReport, p.dnrTip, p.c, p.mode, p.shoreOnly, p.boatOnly],
-    [85, 'Maybe', 'Small jig, deeper, around brush', 'No recent DNR report for this fish.', null, 25, 'open', false, false]);
+    [85, 'Good', 'Small jig, deeper, around brush', 'No recent DNR report for this fish.', null, 25, 'open', false, false]);
 });
 test('covers 7 days for every water and species, without finished windows', () => {
   const { picks, notRecommended } = build();
@@ -431,10 +431,10 @@ test('a current "Fishable" on water above 4C gives no picks until the water has 
   assert.equal(refused(warming, 'MAC52'), 'The DNR reported ice, but the water may have warmed since.');
 });
 
-test('an ice pick with a high score and a good report is Maybe, and says why', () => {
+test('an ice pick with a high score and a good report is Good, never Go, and says why', () => {
   const report = { ice: 'Fishable', date: '2026-07-15', fish: [fish('WAE', 'Excellent', '2026-07-15')] };
   const p = today(build({ weather: weather({ c: 3 }), dnr: dnr('MAC52', report) }), 'MAC52', 'walleye');
-  assert.deepEqual([p.mode, p.score >= 65, p.label], ['ice', true, 'Maybe']);
+  assert.deepEqual([p.mode, p.score >= 65, p.label], ['ice', true, 'Good']);
   assert.equal(p.whyNotGo, "Ice fishing is never marked Go, because the app can't tell if ice is safe.");
 });
 const crappie = (...reports) => today(build({ dnr: dnr('MAC52', { fish: reports }) }), 'MAC52', 'crappie');
@@ -463,12 +463,12 @@ test('Go needs a Good or Excellent report for that fish and water, 14 days old o
   assert.equal(label(fish('BLC', 'Good', '2026-07-01')), 'Go');
   assert.equal(label(fish('BLC', 'Excellent', '2026-07-15')), 'Go');
   for (const f of [fish('BLC', 'Good', '2026-06-30'), fish('BLC', 'Good', null), fish('BLC', 'Good', '2026-07-16'),
-    fish('BLC', 'Fair', '2026-07-15'), fish('LMB', 'Good', '2026-07-15')]) assert.equal(label(f), 'Maybe', JSON.stringify(f));
+    fish('BLC', 'Fair', '2026-07-15'), fish('LMB', 'Good', '2026-07-15')]) assert.equal(label(f), 'Good', JSON.stringify(f));
   // the newest usable rating decides, and an average must be at least Good
-  assert.equal(label(fish('BLC', 'Good', '2026-07-14'), fish('WHC', 'Fair', '2026-07-15')), 'Maybe');
+  assert.equal(label(fish('BLC', 'Good', '2026-07-14'), fish('WHC', 'Fair', '2026-07-15')), 'Good');
   assert.equal(label(fish('BLC', 'Good', '2026-07-14'), fish('WHC', 'Status Unsure', '2026-07-15')), 'Go');
   assert.equal(label(fish('BLC', 'Good', '2026-07-15'), fish('WHC', 'Excellent', '2026-07-15')), 'Go');
-  assert.equal(label(fish('BLC', 'Fair', '2026-07-15'), fish('WHC', 'Excellent', '2026-07-15')), 'Maybe');
+  assert.equal(label(fish('BLC', 'Fair', '2026-07-15'), fish('WHC', 'Excellent', '2026-07-15')), 'Good');
   // the age counts from today, so later days can still be Go
   const result = build({ dnr: dnr('MAC52', { fish: [fish('BLC', 'Good', '2026-07-01')] }) });
   assert.ok(at(result, 'MAC52', 'crappie').some(p => p.window.dayStart === TODAY + 6 * D && p.label === 'Go'));

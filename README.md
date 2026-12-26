@@ -23,7 +23,7 @@ Each water, fish and time of day gets a score from 0 to 100, based on water temp
 
 The top of the page says what the score is right now, for which fish and where, and when it gets better. The graph below shows the best score for each of the next 48 hours. It takes the same score, then takes points off for wind, cold, heat, rain and snow. Those amounts are judgment. An hour with no wind forecast is marked with a ? and never called the best. Each water has its own graph below it. The Fish and From menus change the graphs and the picks; When changes only the picks.
 
-**Go** needs a score of 65 or more and a Good or Excellent DNR report for that fish at that water, 14 days old or less. Any other score of 45 or more is **Maybe**, and under 45 is **Stay home**.
+**Go** needs a score of 65 or more and a Good or Excellent DNR report for that fish at that water, 14 days old or less. Any other score of 65 or more is **Good**, 45 to 64 is **Maybe**, and under 45 is **Stay home**.
 
 Go will be rare. Weather alone can't separate one summer day from the next, so a high score isn't enough by itself, and lakes without DNR reports can't be Go.
 

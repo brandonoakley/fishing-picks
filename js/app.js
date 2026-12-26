@@ -81,7 +81,7 @@ const reasonList = reasons => el('ul', { className: 'reasons' }, reasons.map(({ 
   el('span', { className: 'mark', ariaHidden: 'true' }, good ? '+' : '-'),
   el('span', { className: 'sr-only' }, good ? 'Good: ' : 'Bad: '), text)));
 
-const LEVELS = { Go: 'go', Maybe: 'maybe', 'Stay home': 'bad' };
+const LEVELS = { Go: 'go', Good: 'go', Maybe: 'maybe', 'Stay home': 'bad' };
 const pickName = ({ water, speciesId, mode }) => `${water.name}: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`;
 
 // inRow leaves out what the row above it already says.
@@ -98,7 +98,7 @@ function card({ lead, also }, now, inRow = false) {
     el('p', {}, `Water ${tempText(c, measured)}`),
     el('p', {}, dnrReport),
     reasonList(reasons),
-    also.length ? [el('p', { className: 'also' }, 'Also good:'), el('ul', {}, also.map(p => alsoGood(p, lead, now)))] : null,
+    also.length ? [el('p', { className: 'also' }, 'Other times:'), el('ul', {}, also.map(p => alsoGood(p, lead, now)))] : null,
     dnrTip ? el('p', {}, `DNR tip (${dateText(dnrTip.date)}): ${dnrTip.text}`) : null,
     el('p', {}, `Try: ${lure}`),
     el('p', {}, `Confidence: ${lead.confidence}`));
@@ -272,7 +272,9 @@ function drawHeadline(state, groups, count, unchecked, loading, now) {
     noPicks: ['No picks right now', 'The reasons are under "Not recommended."'],
     noMatch: ['No picks match these filters', null],
     good: ['Best picks', `Showing ${count} of ${groups.length}, best first.`],
+    goods: ['No Go picks this week', 'Here are the best Good picks.'],
     maybes: ['No Go picks this week', 'Here are the best Maybes.'],
+    filteredGoods: ['No Go picks with these filters', 'Here are the best Good picks.'],
     filteredMaybes: ['No Go picks with these filters', 'Here are the best Maybes.'],
     filteredLow: ['Nothing scores well with these filters', "Here's the best of what's left."],
     nothing: ["Nothing's worth the drive this week", "Here's the best of what's left."],
@@ -283,7 +285,7 @@ function drawHeadline(state, groups, count, unchecked, loading, now) {
     text && el('p', {}, text),
     notices({ ...data, loading, unchecked, now }).map(problem),
     Object.keys(data.errors).length ? button('retry', loading ? 'Retrying…' : 'Retry', retry) : null,
-    ['noMatch', 'filteredMaybes', 'filteredLow'].includes(state) ? button('clear', 'Clear filters', clearFilters) : null);
+    ['noMatch', 'filteredGoods', 'filteredMaybes', 'filteredLow'].includes(state) ? button('clear', 'Clear filters', clearFilters) : null);
 }
 
 function drawReview(now) {

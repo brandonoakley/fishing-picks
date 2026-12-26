@@ -58,7 +58,7 @@ test('label edges and confidence', () => {
   const report = (rating, ageDays) => ({ rating, ageDays });
   assert.deepEqual([65, 64, 45, 44].map(s => labelFor(s, report(80, 14))), ['Go', 'Maybe', 'Maybe', 'Stay home']);
   for (const r of [null, report(80, 15), report(79, 0), report(25, 0)]) {
-    assert.deepEqual([100, 65, 45, 44].map(s => labelFor(s, r)), ['Maybe', 'Maybe', 'Maybe', 'Stay home']);
+    assert.deepEqual([100, 65, 45, 44].map(s => labelFor(s, r)), ['Good', 'Good', 'Maybe', 'Stay home']);
   }
   assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 1 }), 'high');
   assert.equal(confidence({ measured: false, hasReport: false, daysAhead: 5 }), 'low');
@@ -69,10 +69,10 @@ test('a score of 65 or more that is not Go says why, and ice fishing is never Go
   const WEAK = "Conditions look good, but the DNR reports aren't good or recent enough for a Go.";
   const ICE = "Ice fishing is never marked Go, because the app can't tell if ice is safe.";
   for (const [report, mode, label, why] of [
-    [good, 'open', 'Go', null], [good, 'ice', 'Maybe', ICE],
-    [null, 'open', 'Maybe', NONE], [null, 'ice', 'Maybe', NONE],
-    [{ rating: 80, ageDays: 15 }, 'open', 'Maybe', WEAK], [{ rating: 55, ageDays: 0 }, 'open', 'Maybe', WEAK],
-    [{ rating: 55, ageDays: 0 }, 'ice', 'Maybe', WEAK],
+    [good, 'open', 'Go', null], [good, 'ice', 'Good', ICE],
+    [null, 'open', 'Good', NONE], [null, 'ice', 'Good', NONE],
+    [{ rating: 80, ageDays: 15 }, 'open', 'Good', WEAK], [{ rating: 55, ageDays: 0 }, 'open', 'Good', WEAK],
+    [{ rating: 55, ageDays: 0 }, 'ice', 'Good', WEAK],
   ]) {
     assert.deepEqual([labelFor(65, report, mode), whyNotGo(65, report, mode)], [label, why]);
     assert.deepEqual([labelFor(64, report, mode), whyNotGo(64, report, mode)], ['Maybe', null]);
