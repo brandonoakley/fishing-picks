@@ -139,6 +139,7 @@ test('asks for the right data, with a 20-second limit on every request', async t
   assert.equal(calls.length, 7);
   assert.deepEqual(timeout.mock.calls.map(c => c.arguments[0]), Array(7).fill(20000));
   for (const { options } of calls) assert.ok(options.signal instanceof AbortSignal);
+  assert.equal(new Set(calls.map(c => c.url)).size, calls.length);
   const url = part => calls.find(c => c.url.includes(part)).url;
   assert.match(url('open-meteo'), /past_days=60&forecast_days=8&timezone=America\/Chicago&timeformat=unixtime&wind_speed_unit=mph$/);
   assert.match(url('latest-continuous'), /=USGS-05464420,USGS-05464315&parameter_code=00010&/);

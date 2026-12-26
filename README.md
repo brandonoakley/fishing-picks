@@ -11,7 +11,7 @@ You need Node 22 or later. There is nothing to install.
 
 ## Where the data comes from
 
-- Fishing reports, ice and ramp conditions: Iowa DNR, for [Linn](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57), [Johnson](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=52), [Jones](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=53) and [Delaware](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=28) counties, collected once a day into `data/dnr.json`.
+- Fishing reports, ice and ramp conditions: Iowa DNR, for [Linn](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57), [Johnson](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=52), [Jones](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=53), [Delaware](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=28), [Cedar](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=16), [Iowa](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=48) and [Benton](https://programs.iowadnr.gov/lakemanagement/FishingReport?County=6) counties, collected once a day into `data/dnr.json`.
 - River flow, and water temperature on the Cedar River: [USGS](https://api.waterdata.usgs.gov/).
 - Weather and sun times: [Open-Meteo](https://open-meteo.com/). Most water temperatures are estimated from its air temperatures.
 

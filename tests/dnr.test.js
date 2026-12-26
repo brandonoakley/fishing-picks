@@ -130,22 +130,22 @@ test('saves merged waters, county by county, and reports the missing', async (t)
     assert.ok(options.signal);
     return pages();
   }, file);
-  assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52', '?County=53', '?County=28']);
+  assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52', '?County=53', '?County=28', '?County=16', '?County=48', '?County=6']);
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   assert.ok(!Number.isNaN(Date.parse(saved.collected)));
   assert.deepEqual(Object.keys(saved.waters), ['RCR57', 'COR52', 'RIR52', 'RWR53', 'RMR28']);
   assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]),
-    ['Missing: MAC52, PLC57', 'No ice condition: RCR57']);
+    ['Missing: MAC52, PLC57, RCR16, IOW48, HAN06, CEN53', 'No ice condition: RCR57']);
   assert.deepEqual(readdirSync(dir), ['dnr.json']);
 });
 
-// Each has only one water we use, so a week without its report must not hold up the others.
-test('empty Jones and Delaware pages still save the other counties', async (t) => {
+// Their waters can all go weeks without a report, which must not hold up the others.
+test('empty pages from the smaller counties still save the other counties', async (t) => {
   const log = t.mock.method(console, 'log', () => {});
   const { file } = out();
   await run(serve(linn, johnson, '<p></p>', '<p></p>'), file);
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).waters), ['RCR57', 'PLC57', 'COR52', 'RIR52', 'MAC52']);
-  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]), ['Missing: RWR53, RMR28']);
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]), ['Missing: RCR16, RWR53, RMR28, IOW48, HAN06, CEN53']);
 });
 
 for (const [why, fetchFn, message] of [
