@@ -8,7 +8,7 @@ import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
   STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
-  hourText, scoreText, fishAt, capital, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, splitGroups, tallyText,
+  hourText, scoreText, fishAt, capital, graphTitle, tiesText, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, splitGroups, tallyText,
 } from './format.js';
 
 const MIN = 60e3;
@@ -126,19 +126,20 @@ const limits = ({ shoreOnly, boatOnly }) =>
 const goLine = go => go && el('p', {}, el('span', { className: 'label go' }, `${go.score} Go`),
   ` Backed by a DNR report: ${fishAt(go.pick)}.`, go.pick.warnings.map(w => el('strong', {}, ` Warning: ${w}`)));
 
-function hourDetail({ start, score, label, pick, go, reason, unsure, weather }, now, place) {
+function hourDetail({ start, score, label, pick, go, ties, reason, unsure, weather }, now, place) {
   const time = start <= now ? 'Now' : hourText(start, now);
   const { water, speciesId, mode, reasons, warnings } = pick ?? {};
   const top = el('p', { className: 'top' }, el('span', {}, time), scoreChip({ score, label, unsure }));
   if (!pick) return el('article', { className: label ? 'bad' : 'home' }, top, el('p', {}, `${reason}.`));
   return el('article', { className: levelOf(score) },
     top,
-    el('h3', {}, place ? `Best fish: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}` : capital(fishAt(pick))),
+    el('h3', {}, place ? `Best fish: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}` : `Best pick${start <= now ? ' now' : ''}: ${fishAt(pick)}`),
     place ? limits(pick) : null,
     water.rule ? el('p', {}, water.rule) : null,
     goLine(go),
     label === 'Good' ? el('p', {}, el('a', { href: '#go-rule' }, "Why isn't this a Go?")) : null,
     warnings.map(warning),
+    !place && ties.length ? el('p', {}, tiesText(ties, pick)) : null,
     unsure ? el('p', {}, 'The real score may be lower.') : null,
     reasonList([...reasons, ...weather.map(text => ({ good: false, text }))]),
     weather.length ? el('p', {}, `Fish activity ${pick.score}. Weather takes off ${pick.score - score}.`) : null);
@@ -247,7 +248,9 @@ function drawPlaces(places, now) {
 const drawAllGraph = createGraph($('hours-chart'), $('hours-legend'), $('hours-detail'));
 
 function drawHours(now, loading) {
-  const { all, places } = buildHours({ ...data, now }, Object.fromEntries(filterIds.map(id => [id, $(id).value])));
+  const filters = Object.fromEntries(filterIds.map(id => [id, $(id).value]));
+  const { all, places } = buildHours({ ...data, now }, filters);
+  $('hours-title').textContent = graphTitle(filters);
   drawPlaces(places, now);
   $('hours').hidden = !all.length;
   // Without weather the headline below says what's wrong.
