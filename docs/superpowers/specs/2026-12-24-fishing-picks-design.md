@@ -282,10 +282,10 @@ These are common practice, not research. The builder should check them against t
 ## Trip log
 
 - **The page saves each pick it shows as a full card, including ones opened from "More picks"**, with its score and label at the time, so results are judged against what it really said. Unlogged ones are dropped after 14 days.
-- **"How did it go?"** sits under "My trips" when a saved pick's window has started, for 3 days, and the top of the page links to it. One tap on "Caught fish" or "Nothing" logs it, and it can be undone. Picks not logged are ignored, not counted as failures.
+- **"How did it go?"** sits under "My trips" when a saved pick's window has ended, until 3 days after it started, and the top of the page links to it. One tap on "Caught fish" or "Nothing" logs it. "Didn't go" clears it without counting it, and isn't included when trips are copied. All three can be undone. Picks not logged are ignored, not counted as failures.
 - **"Add a trip"** records trips that weren't picks: date, water, species, result.
 - **Starting point:** "My trips" asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
-- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once." With neither, it says "No Go or Maybe picks logged yet."
+- **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once." With neither, it says "No Go or Maybe picks logged yet," or how many trips are logged if there are others.
 - **Storage:** trips stay only on the phone, and phones can clear website data. The page suggests adding it to the home screen before the first trip is logged. "Copy my trips" exports them as text, and "Restore" reads that text back in.
 
 ## How it's built

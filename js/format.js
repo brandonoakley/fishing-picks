@@ -114,11 +114,12 @@ export function outlookText({ now: current, sooner, later, worthIt, unsure }, no
 
 export const placeText = ({ later }, now) => later ? `Best: ${hourText(later.start, now)}, ${later.score}` : 'About as good now as it gets';
 
-export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline }) {
+export function tallyText({ goCaught, goTotal, maybeCaught, maybeTotal, baseline, logged = 0 }) {
   const picks = [['Go', goCaught, goTotal], ['Maybe', maybeCaught, maybeTotal]].filter(([, , total]) => total)
     .map(([label, caught, total], i) => `${label} picks: ${i ? '' : 'caught fish on '}${caught} of ${total}.`);
   return [
-    ...(picks.length ? picks : ['No Go or Maybe picks logged yet.']),
+    ...(picks.length ? picks : [
+      logged ? `${logged} ${logged === 1 ? 'trip' : 'trips'} logged. None were from Go or Maybe picks yet.` : 'No Go or Maybe picks logged yet.']),
     baseline != null && `Before the app: about ${baseline} of 10.`,
     picks.length > 0 && 'This counts picks you logged, so one outing can count more than once.',
   ].filter(Boolean).join(' ');
@@ -130,9 +131,10 @@ export function splitGroups(groups) {
   return { top: groups.slice(0, good || 1), more: groups.slice(good || 1) };
 }
 
-// Picks waiting for a result, plus those logged since the page opened (by id), so they can be undone.
-export function reviewRows({ waiting, logged, trips, now }) {
-  const done = trips.filter(t => logged.has(t.id)).map(t => ({ ...logged.get(t.id), caught: t.caught }));
+// Picks waiting for a result, plus those logged or skipped since the page opened (by id), so they can be undone.
+export function reviewRows({ waiting, logged, trips, skipped = [], now }) {
+  const done = [...trips.filter(t => logged.has(t.id)).map(t => ({ ...logged.get(t.id), caught: t.caught })),
+    ...skipped.filter(id => logged.has(id)).map(id => ({ ...logged.get(id), skipped: true }))];
   return [...waiting, ...done.filter(p => now - p.start <= 3 * DAY)]
     .sort((a, b) => b.start - a.start || b.score - a.score || a.id.localeCompare(b.id));
 }
