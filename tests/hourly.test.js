@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHours, lightMix, outlook, weatherFactors } from '../js/hourly.js';
-import { hourText, outlookText, placeText } from '../js/format.js';
+import { numbered } from '../js/chart.js';
+import { fishAt, hourText, outlookText, placeText } from '../js/format.js';
 import { WATERS } from '../js/data.js';
 import { scorePick } from '../js/score.js';
 
@@ -73,17 +74,38 @@ test('65 or more is Go only with a good DNR report', () => {
   assert.ok(build().every(h => h.label !== 'Go'));
   assert.ok(build().some(h => h.label === 'Good'));
 });
+// Hours from 7 PM with the given scores.
+const scored = scores => scores.map((score, i) => ({ start: TODAY + (19 + i) * H, score }));
 test('the top line compares now with later', () => {
-  const hours = scores => scores.map((score, i) => ({ start: TODAY + (19 + i) * H, score }));
-  const say = scores => outlookText(outlook(hours(scores)), TODAY + 19 * H);
+  const say = scores => outlookText(outlook(scored(scores)), TODAY + 19 * H);
   const flat = (n, score) => range(0, n, () => score);
   assert.equal(say([38, ...flat(9, 40), 65, ...flat(6, 50), 80, 70]), 'Better at Thu 5 AM (65). Best at Thu noon (80).');
   assert.equal(say([80, 82, 60]), 'Nothing in the next 48 hours is clearly better than now.');
-  assert.equal(say([20, 21, 35]), 'Nothing reaches 45 in the next 48 hours. The least bad hour is 9 PM (35).');
+  assert.equal(say([20, 21, 35]), 'No hour is better than Stay home in the next 48 hours. The least bad is 9 PM (35).');
   assert.equal(say([null, 60]), 'Best at 8 PM (60).');
-  assert.equal(placeText(outlook(hours([20, 21, 35])), TODAY + 19 * H), 'Best: 9 PM (35)');
-  assert.equal(placeText(outlook(hours([80, 82, 60])), TODAY + 19 * H), 'About as good now as it gets');
-  assert.equal(outlook(hours([null, null])), null);
+  assert.equal(placeText(outlook(scored([20, 21, 35])), TODAY + 19 * H), 'Best: 9 PM (35)');
+  assert.equal(placeText(outlook(scored([80, 82, 60])), TODAY + 19 * H), 'About as good now as it gets');
+  assert.equal(outlook(scored([null, null])), null);
+});
+test('the top line names the fish and water of a better hour, with any new warning', () => {
+  const pick = (speciesId, warnings, more) => ({ water: { name: 'Lake Macbride' }, speciesId, warnings, ...more });
+  const say = picks => outlookText(outlook(scored([50, 80]).map((h, i) => ({ ...h, pick: picks[i] }))), TODAY + 19 * H);
+  const ice = 'Ice may be forming. Stay off it.';
+  assert.equal(say([pick('bass', []), pick('walleye', [])]), 'Best at 8 PM (80): walleye at Lake Macbride.');
+  assert.equal(say([pick('bass', []), pick('crappie', [ice], { boatOnly: true })]),
+    `Best at 8 PM (80): crappie at Lake Macbride, boat only. Warning: ${ice}`);
+  assert.equal(say([pick('bass', [ice]), pick('walleye', [ice], { shoreOnly: true })]), 'Best at 8 PM (80): walleye at Lake Macbride, shore only.');
+  assert.equal(fishAt(pick('walleye', [], { water: { name: 'Cedar River', kind: 'river' } })), 'walleye on the Cedar River');
+  assert.equal(fishAt(pick('walleye', [], { mode: 'ice' })), 'walleye at Lake Macbride, ice fishing');
+});
+test('the graph numbers every third hour, the chosen one and the best one, without touching', () => {
+  const shown = (scores, chosen) => numbered(scored(scores), chosen);
+  assert.deepEqual(shown([50, 50, 50, 50, 90, 50, 50, 50], 0), { best: 4, shown: [0, 4, 6] });
+  assert.deepEqual(shown([50, 50, 50, 50, 50, 50, 50, 90], 2), { best: 7, shown: [0, 2, 7] });
+  assert.deepEqual(shown([50, 50, 50, 90], 2), { best: 3, shown: [0, 3] });
+  assert.deepEqual(shown([0, null, null, 0], 0), { best: -1, shown: [0, 3] });
+  const unsure = scored([50, 90, 60]).map((h, i) => ({ ...h, unsure: i === 1 }));
+  assert.equal(numbered(unsure, 0).best, 2); // an hour with no wind forecast is never called the best
 });
 test('hour names', () => {
   assert.equal(hourText(TODAY + 13 * H, NOW), '1 PM');

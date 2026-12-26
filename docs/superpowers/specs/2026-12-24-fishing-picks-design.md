@@ -98,10 +98,11 @@ One page, designed for a phone, readable outdoors in sunlight. Example only; the
 
 Added December 24, 2026. The owner asked for an hourly score over the next 48 hours, drawn as a line graph, red for stay home to green for fish **(D)**. The rest of this section is a proposal.
 
-- **Top of the page:** the score now, then whether a later hour is at least 5 points better. If nothing reaches 45, it says so.
+- **Top of the page:** the score now with its fish, water and warnings, then whether a later hour is at least 5 points better, and for what and where. If nothing reaches 45, it says so. Nothing sits above it but the title: the setup questions and "How did it go?" are under "My trips," with one line at the top when picks are waiting to be logged.
+- **Layout:** the fish scores for the chosen hour sit just above the graph and that hour's details just below, so a tap changes what's next to it. The 45 and 65 limits are named beside the graph, and the best and chosen hours always show their number.
 - **Each hour's score** is the best water and fish for that hour, following the fish and access filters but not "When." It uses the pick score, with light blended over the 2 hours around each boundary, then multiplied by the weather factors below. Cards don't use the weather factors, so an hour can score lower than its card; the detail under the graph shows both parts.
-- **One line per fish (D)**, with a legend that gives each fish's score at the chosen hour. The numbers on the graph are the best fish's. On the overall graph a fish's line is its best water for that hour. Line colors were checked against each other for color blindness and avoid the red, amber and green of the background bands. The small location graphs still show only the best score, colored red to green.
-- **Colors and labels:** the background is red under 45 (Stay home), amber from 45 (Maybe), green from 65. Green says "Go" only when the pick meets the Go rule, otherwise "Good." A Go wins a tie. When a higher score is only Good, the detail also names the best Go for that hour.
+- **One line per fish (D)**, with a legend that gives each fish's score at the chosen hour. The numbers on the graph are the best fish's. On the overall graph a fish's line is its best water for that hour. Each line has an outline in the page's background color, because three of the colors fall under 3:1 contrast against the light bands. Line colors were checked against each other for color blindness and avoid the red, amber and green of the background bands. The small location graphs still show only the best score, colored red to green.
+- **Colors and labels:** the background is red under 45 (Stay home), amber from 45 (Maybe), green from 65. Green says "Go" only when the pick meets the Go rule, otherwise "Good." A Go wins a tie. When a higher score is only Good, the top line and the detail also name the best Go for that hour, as backed by a DNR report.
 - **Weather that doesn't change the rounded score** is neither counted nor listed.
 - **Blocked hours** (lightning, very high rivers, ice) score 0 with the reason. Hours with a missing forecast are gaps.
 - **Missing gusts or feels-like** take nothing off, so the score may be too high. That hour gets a gray stripe and a "?", the detail says the real score may be lower, and it's never named as the best hour or used to order the waters.
@@ -281,9 +282,9 @@ These are common practice, not research. The builder should check them against t
 ## Trip log
 
 - **The page saves each pick it shows**, with its score and label at the time, so results are judged against what it really said. Unlogged ones are dropped after 14 days.
-- **"How did it go?"** sits at the top when a saved pick's window has started, for 3 days. One tap on "Caught fish" or "Nothing" logs it, and it can be undone. Picks not logged are ignored, not counted as failures.
+- **"How did it go?"** sits under "My trips" when a saved pick's window has started, for 3 days, and the top of the page links to it. One tap on "Caught fish" or "Nothing" logs it, and it can be undone. Picks not logged are ignored, not counted as failures.
 - **"Add a trip"** records trips that weren't picks: date, water, species, result.
-- **Starting point:** the first visit asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
+- **Starting point:** "My trips" asks, once and optionally, "Of your last 10 trips, about how many caught fish?" It's a rough memory, but it's the only comparison we have.
 - **"My trips"** lists them with a tally, such as "Go picks: caught fish on 2 of 3. Maybe picks: 4 of 9. Before the app: about 3 of 10." A part with no trips is left out. It adds: "This counts picks you logged, so one outing can count more than once." With neither, it says "No Go or Maybe picks logged yet."
 - **Storage:** trips stay only on the phone, and phones can clear website data. The page suggests adding it to the home screen before the first trip is logged. "Copy my trips" exports them as text, and "Restore" reads that text back in.
 

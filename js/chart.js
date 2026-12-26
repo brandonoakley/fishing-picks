@@ -2,6 +2,7 @@ import { hourText, scoreText } from './format.js';
 import { GO, MAYBE } from './score.js';
 
 const STEP = 26, SIDE = 26, TOP = 34, PLOT = 170, BASE = TOP + PLOT, HEIGHT = BASE + 50;
+const AXIS = 52;
 const x = i => SIDE + i * STEP;
 const y = score => BASE - score / 100 * PLOT;
 
@@ -59,27 +60,49 @@ export function drawSmallChart(hours, id) {
 
 const BANDS = [['bad', 0, MAYBE], ['maybe', MAYBE, GO], ['go', GO, 100]];
 
+// Says what the bands mean. It sits beside the graph, so it stays put while the graph scrolls.
+export function drawAxis() {
+  const text = (score, words, name = '') => svg('text', { class: name, x: AXIS / 2, y: y(score) + 5 }, words);
+  return svg('svg', { class: 'axis', width: AXIS, height: HEIGHT, viewBox: `0 0 ${AXIS} ${HEIGHT}`, 'aria-hidden': 'true' },
+    text(84, 'Good'), text(GO, GO, 'score'), text((GO + MAYBE) / 2, 'Maybe'), text(MAYBE, MAYBE, 'score'), text(28, 'Stay'), text(18, 'home'));
+}
+
+// The numbers to print: every third hour and the chosen one, giving way to the best hour where they'd touch.
+export function numbered(hours, chosen) {
+  const best = hours.reduce((a, { score, unsure }, i) => !unsure && score > (hours[a]?.score ?? 0) ? i : a, -1);
+  const clear = (i, from) => from < 0 || Math.abs(i - from) > 1;
+  return { best, shown: hours.map((_, i) => i).filter(i =>
+    i === best || (clear(i, best) && (i === chosen || (i % 3 === 0 && clear(i, chosen))))) };
+}
+
 // One line per fish. The background says what a height means: red to stay home, amber for maybe, green for good.
-// The numbers are the best fish's score.
 export function drawChart(hours, chosen, now) {
   const width = x(hours.length - 1) + SIDE;
-  const point = hours[chosen];
+  const point = hours[chosen], { best, shown } = numbered(hours, chosen);
+  const fishLines = Object.keys(point.fish).map(id => [id, stretches(hours.map(h => h.fish[id])).map(pathOf)]);
   return svg('svg', { width, height: HEIGHT, viewBox: `0 0 ${width} ${HEIGHT}`, 'aria-hidden': 'true' },
     BANDS.map(([name, from, to]) =>
       svg('rect', { class: `band ${name}`, x: 0, width, y: y(to), height: y(from) - y(to) })),
+    [MAYBE, GO].map(at => svg('line', { class: 'limit', x1: 0, x2: width, y1: y(at), y2: y(at) })),
     unsureStripes(hours),
     svg('line', { class: 'chosen', x1: x(chosen), x2: x(chosen), y1: TOP, y2: BASE }),
-    Object.keys(point.fish).flatMap(id => stretches(hours.map(h => h.fish[id])).map(line =>
-      svg('path', { class: `fish-line ${id}`, d: pathOf(line) }))),
+    // An outline in the page's background color keeps a line clear of the band behind it.
+    fishLines.flatMap(([id, paths]) => [...paths.map(d => svg('path', { class: 'outline', d })),
+      ...paths.map(d => svg('path', { class: `fish-line ${id}`, d }))]),
     Object.entries(point.fish).map(([id, score]) => score === null ? null
       : svg('circle', { class: `dot ${id}`, cx: x(chosen), cy: y(score), r: 5 })),
-    hours.flatMap(({ start, score, unsure }, i) => {
+    shown.map(i => {
+      const { score } = hours[i], text = score === null ? '?' : scoreText(hours[i]);
+      // "Best 100" is wide, so it stays inside the edges.
+      return svg('text', { class: 'score', x: i === best ? Math.min(width - 36, Math.max(36, x(i))) : x(i), y: y(score ?? 0) - 12 },
+        i === best ? `Best ${text}` : text);
+    }),
+    hours.flatMap(({ start }, i) => {
       if (i % 3) return [];
       // "Fri 5 AM" puts the day on its own line, once per day.
       const [day, ...time] = hourText(start, now).split(' ');
       const named = /^[A-Z]/.test(day), previous = i ? hourText(hours[i - 3].start, now).split(' ')[0] : null;
       return [
-        svg('text', { class: 'score', x: x(i), y: y(score ?? 0) - 12 }, score === null ? '?' : scoreText({ score, unsure })),
         svg('text', { x: x(i), y: BASE + 20 }, i === 0 ? 'Now' : named ? time.join(' ') : hourText(start, now)),
         named && day !== previous ? svg('text', { class: 'score', x: x(i), y: BASE + 40 }, day) : null,
       ];
