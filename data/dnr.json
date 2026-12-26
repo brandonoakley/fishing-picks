@@ -1,12 +1,10 @@
 {
-  "collected": "2026-12-25T17:48:21.326Z",
+  "collected": "2026-12-26T01:57:14.177Z",
   "waters": {
     "RCR57": {
-      "name": "Cedar River (La Porte City to Cedar Rapids)",
       "ice": "None",
       "ramp": "Useable",
       "waterTempF": null,
-      "comment": null,
       "date": "2026-12-16",
       "fish": [
         {
@@ -19,29 +17,23 @@
       ]
     },
     "PLC57": {
-      "name": "Pleasant Creek Lake",
       "ice": "None",
       "ramp": "Useable",
       "waterTempF": null,
-      "comment": "Very few anglers out this week.",
       "date": "2026-12-22",
       "fish": []
     },
     "COR52": {
-      "name": "Coralville Reservoir",
       "ice": "None",
       "ramp": "Useable",
       "waterTempF": null,
-      "comment": "No reports received this week.",
       "date": "2026-12-16",
       "fish": []
     },
     "RIR52": {
-      "name": "Iowa River (Coralville Lake to River Junction)",
       "ice": "None",
       "ramp": "Useable",
       "waterTempF": null,
-      "comment": null,
       "date": "2026-12-16",
       "fish": [
         {
@@ -61,11 +53,9 @@
       ]
     },
     "MAC52": {
-      "name": "Lake Macbride",
       "ice": "None",
       "ramp": "Useable",
       "waterTempF": null,
-      "comment": "Few anglers out this week. Anglers are catching crappies.",
       "date": "2026-12-22",
       "fish": [
         {
@@ -99,11 +89,9 @@
       ]
     },
     "RWR53": {
-      "name": "Wapsipinicon River (Troy Mills to Oxford Junction)",
       "ice": "None",
       "ramp": "Useable",
       "waterTempF": null,
-      "comment": null,
       "date": "2026-12-16",
       "fish": [
         {
@@ -116,11 +104,9 @@
       ]
     },
     "RMR28": {
-      "name": "Maquoketa River (above Monticello)",
       "ice": "None",
       "ramp": "Not applicable",
       "waterTempF": null,
-      "comment": "Water levels on the Maquoketa River continue to drop with the recent streak of nice weather. Recent fisheries surveys revealed good to excellent walleye and smallmouth bass populations within Delaware County.",
       "date": "2026-12-23",
       "fish": [
         {
@@ -131,6 +117,35 @@
           "date": "2026-12-23"
         }
       ]
+    },
+    "RCR16": {
+      "ice": "None",
+      "ramp": "Useable",
+      "waterTempF": null,
+      "date": "2026-12-16",
+      "fish": [
+        {
+          "code": "SAR",
+          "name": "Sauger",
+          "rating": "Slow",
+          "comment": "Use a jig tipped with a soft plastic or minnow.",
+          "date": "2026-12-16"
+        },
+        {
+          "code": "WAE",
+          "name": "Walleye",
+          "rating": "Fair",
+          "comment": "Use a jig tipped with a soft plastic or minnow.",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    "IOW48": {
+      "ice": "None",
+      "ramp": "Useable",
+      "waterTempF": 46,
+      "date": "2026-12-16",
+      "fish": []
     }
   }
 }
