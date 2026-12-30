@@ -1,5 +1,5 @@
 {
-  "collected": "2026-12-29T18:51:42.869Z",
+  "collected": "2026-12-30T23:17:24.446Z",
   "waters": {
     "RCR57": {
       "ice": "None",
@@ -53,38 +53,38 @@
       ]
     },
     "MAC52": {
-      "ice": "None",
+      "ice": "Not Recommended",
       "ramp": "Useable",
       "waterTempF": null,
-      "date": "2026-12-22",
+      "date": "2026-12-30",
       "fish": [
         {
           "code": "BLC",
           "name": "Black Crappie",
-          "rating": "Slow",
-          "comment": "Fishing has slowed. Some anglers are having success around brush piles or stump clusters using a minnow below a bobber, jigs tipped with minnows or plastics, or small ice jigs tipped with plastics or waxworms.",
-          "date": "2026-12-22"
+          "rating": "Status Unsure",
+          "comment": null,
+          "date": null
         },
         {
           "code": "LMB",
           "name": "Largemouth Bass",
-          "rating": "Fair",
-          "comment": "Some anglers are reporting decent catches using jerk baits.",
-          "date": "2026-12-22"
+          "rating": "Status Unsure",
+          "comment": null,
+          "date": null
+        },
+        {
+          "code": "MUE",
+          "name": "Muskellunge",
+          "rating": "Status Unsure",
+          "comment": null,
+          "date": null
         },
         {
           "code": "WHC",
           "name": "White Crappie",
-          "rating": "Fair",
-          "comment": "Fishing has slowed. Some anglers are having success around brush piles or stump clusters using a minnow below a bobber, jigs tipped with minnows or plastics, or small ice jigs tipped with plastics or waxworms.",
-          "date": "2026-12-22"
-        },
-        {
-          "code": "SBH",
-          "name": "Wiper (Hybrid Striped Bass)",
-          "rating": "Fair",
-          "comment": "Use sonar to find schools. Anglers have reported success using A-rigs.",
-          "date": "2026-12-22"
+          "rating": "Status Unsure",
+          "comment": null,
+          "date": null
         }
       ]
     },
@@ -107,14 +107,14 @@
       "ice": "None",
       "ramp": "Not applicable",
       "waterTempF": null,
-      "date": "2026-12-23",
+      "date": "2026-12-30",
       "fish": [
         {
           "code": "WAE",
           "name": "Walleye",
           "rating": "Status Unsure",
           "comment": "Cast and retrieve jigs and plastics tipped with or without a minnow. Crankbaits work well this time of year.",
-          "date": "2026-12-23"
+          "date": "2026-12-30"
         }
       ]
     },
