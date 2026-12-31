@@ -1,5 +1,5 @@
 {
-  "collected": "2026-12-30T23:17:24.446Z",
+  "collected": "2026-12-31T18:48:24.163Z",
   "waters": {
     "RCR57": {
       "ice": "None",
@@ -146,6 +146,16 @@
       "waterTempF": 46,
       "date": "2026-12-16",
       "fish": []
+    }
+  },
+  "districts": {
+    "Manchester": {
+      "comment": "Most interior river water levels continue to fall or stabilize after a beautiful week of nice weather. Anglers are doing well on walleye on the Cedar River and most likely the other interior rivers. Water temperatures are in the lower 40s to upper 30s. Trout streams in Clayton, Dubuque, Delaware and Jackson counties are in good to excellent condition. Contact your local area bait and tackle shops for current and most up to date reports.",
+      "date": "2026-12-31"
+    },
+    "Macbride": {
+      "comment": "Patches of ice form overnight, but thawing during day. A few boat anglers are still getting out in the region.",
+      "date": "2026-12-30"
     }
   }
 }
