@@ -590,3 +590,14 @@ test('only water with a boat and no shore access is boat only', () => {
   const codes = build().picks.filter(p => p.boatOnly).map(p => p.water.code);
   assert.deepEqual([...new Set(codes)], ['COR52']);
 });
+
+test('northern pike are scored only on the Wapsipinicon, use DNR code NOP, and are always low confidence', () => {
+  const report = { fish: [fish('NOP', 'Good', '2026-07-15')] };
+  const result = build({ weather: weather({ c: 18 }), dnr: dnr('RWR53', report) });
+  const pike = result.picks.filter(p => p.speciesId === 'pike');
+  assert.ok(pike.length);
+  assert.ok(pike.every(p => p.water.code === 'RWR53' && p.confidence === 'low'));
+  assert.equal(today(result, 'RWR53', 'pike').dnrReport, 'DNR report today: Good');
+  assert.deepEqual(result.alsoReported, []);
+  assert.deepEqual(build({ dnr: dnr('MAC52', report) }).alsoReported.map(r => r.water.code), ['MAC52']);
+});

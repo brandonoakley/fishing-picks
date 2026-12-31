@@ -142,3 +142,9 @@ test('fish strength follows the old DNR ratings at six places', () => {
 test('warm-water walleye lures put live bait first', () => {
   assert.match(lureFor('walleye', 24, 'dusk'), /^Nightcrawler/);
 });
+
+test('northern pike prefer cool water, and a doubt keeps confidence low', () => {
+  const at = c => interpolate(SPECIES.pike.temp, c);
+  assert.ok(at(18) === 1 && at(8) < .7 && at(26) < .5);
+  assert.equal(confidence({ measured: true, hasReport: true, daysAhead: 0, doubt: SPECIES.pike.doubt }), 'low');
+});

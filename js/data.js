@@ -14,6 +14,11 @@ export const SPECIES = {
   bluegill: { name: 'Bluegill', dnrCodes: ['BLG'], cloudBonus: 0,
     temp: [[0, .35], [10, .5], [20, .85], [24, 1], [27, 1], [30, .5], [35, 0]],
     light: { dawn: 1, day: .8, dusk: .85, night: .4 } },
+  // A doubt keeps confidence low whatever the report or sensor says, and is shown with the pick.
+  pike: { name: 'Northern pike', dnrCodes: ['NOP'], cloudBonus: 0,
+    temp: [[0, .35], [6, .5], [10, .7], [15, 1], [21, 1], [25, .55], [29.4, .1]],
+    light: { dawn: 1, day: .75, dusk: 1, night: .4 },
+    doubt: 'Pike scores come from general studies and have not been checked against local reports.' },
 };
 
 // Well above freezing, because the water temperature estimate can be several degrees off.
@@ -35,7 +40,7 @@ export const WATERS = [
     { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
   river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 }, { flowSite: '05453520', highCfs: 6100 }),
   // Troy Mills to Oxford Junction
-  river('RWR53', 'Wapsipinicon River', { walleye: 1, catfish: .85, bass: .65, crappie: .65, bluegill: .65 },
+  river('RWR53', 'Wapsipinicon River', { walleye: 1, catfish: .85, pike: .85, bass: .65, crappie: .65, bluegill: .65 },
     { flowSite: '05421740', highCfs: 3990 }),
   // The nearest live gauge is upstream of Lake Delhi, at Manchester.
   river('RMR28', 'Maquoketa River below Delhi Dam', { walleye: 1, catfish: 1 },
@@ -60,6 +65,7 @@ const LURES = {
   bass: ['Jerkbait with long pauses', 'Spinnerbait or jerkbait', 'Soft plastic worm'],
   crappie: ['Small jig with a minnow, slow', 'Small jig or minnow under a bobber, near brush', 'Small jig, deeper, around brush'],
   bluegill: ['Tiny jig with a waxworm', 'Small jig or worm under a bobber', 'Worm under a bobber, or a small surface fly'],
+  pike: ['Large minnow under a bobber', 'Flashy spoon or spinner', 'Flashy spoon along weed edges, in the cooler hours'],
 };
 
 export function lureFor(speciesId, c, light) {

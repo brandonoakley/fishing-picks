@@ -160,7 +160,8 @@ export function buildPicks({ weather, rivers, dnr, now, windows: given }) {
         picks.push({
           id: `${water.code}|${speciesId}|${window.start}`,
           water, speciesId, window, score, label: labelFor(score, report, ice.mode), whyNotGo: whyNotGo(score, report, ice.mode),
-          confidence: confidence({ measured, hasReport: report !== null, daysAhead: (window.dayStart - today) / DAY }),
+          confidence: confidence({ measured, hasReport: report !== null, daysAhead: (window.dayStart - today) / DAY,
+            doubt: SPECIES[speciesId].doubt }),
           reasons: factors.slice(0, 3).map(f => reasonFor(f, { speciesId, c, light })),
           warnings: [...(ice.note ? [ice.note] : []), ...checks.warnings],
           lure: lureFor(speciesId, c, light),
