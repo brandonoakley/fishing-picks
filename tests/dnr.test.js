@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseReport, run } from '../scripts/fetch-dnr.mjs';
+import { parseDistricts, parseReport, run } from '../scripts/fetch-dnr.mjs';
 
 const page = (name) => readFileSync(new URL(`fixtures/${name}.html`, import.meta.url), 'utf8');
-const linn = page('linn'), johnson = page('johnson'), jones = page('jones'), delaware = page('delaware'), headings = page('headings');
+const linn = page('linn'), johnson = page('johnson'), jones = page('jones'), delaware = page('delaware'), headings = page('headings'), districts = page('districts');
 
 test('Linn page', () => {
   const r = parseReport(linn);
@@ -123,20 +123,51 @@ test('saves merged waters, county by county, and reports the missing', async (t)
   const urls = [];
   // one water dropped from Linn and Johnson, and no ice line on the remaining Linn water
   const pages = serve(linn.slice(0, linn.indexOf('LakeDetails/PLC57')).replace(/.*Ice Condition.*\n/, ''),
-    johnson.slice(0, johnson.indexOf('LakeDetails/MAC52')), jones, delaware);
+    johnson.slice(0, johnson.indexOf('LakeDetails/MAC52')), jones, delaware, '', '', '', districts);
   await run((url, options) => {
     urls.push(url);
     assert.equal(options.headers['User-Agent'], 'fishing-picks');
     assert.ok(options.signal);
     return pages();
   }, file);
-  assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52', '?County=53', '?County=28', '?County=16', '?County=48', '?County=6']);
+  assert.deepEqual(urls.map((u) => new URL(u).search), ['?County=57', '?County=52', '?County=53', '?County=28', '?County=16', '?County=48', '?County=6', '']);
   const saved = JSON.parse(readFileSync(file, 'utf8'));
   assert.ok(!Number.isNaN(Date.parse(saved.collected)));
   assert.deepEqual(Object.keys(saved.waters), ['RCR57', 'COR52', 'RIR52', 'RWR53', 'RMR28']);
+  assert.deepEqual(saved.districts, parseDistricts(districts));
   assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]),
     ['Missing: MAC52, PLC57, RCR16, IOW48, HAN06, CEN53', 'No ice condition: RCR57']);
   assert.deepEqual(readdirSync(dir), ['dnr.json']);
+});
+
+test('district notes for these waters, without staff names or numbers', () => {
+  const notes = parseDistricts(districts);
+  assert.deepEqual(Object.keys(notes).sort(), ['Macbride', 'Manchester']);
+  assert.equal(notes.Macbride.date, '2026-12-30');
+  assert.match(notes.Macbride.comment, /^Patches of ice form overnight.*in the region\.$/);
+  assert.equal(notes.Manchester.date, '2026-12-23');
+  assert.match(notes.Manchester.comment, /^Most interior river.*most up to date reports\.$/);
+  assert.doesNotMatch(JSON.stringify(notes), /Example|555/);
+});
+
+test('a blank or undated district note is left out', () => {
+  assert.deepEqual(Object.keys(parseDistricts(districts.replaceAll('Last updated on 12/30/2026', ''))), ['Manchester']);
+  assert.deepEqual(Object.keys(parseDistricts(districts.replace(/Patches of ice[^<]*Last/, 'N/A Last'))), ['Manchester']);
+  assert.deepEqual(parseDistricts('<p>Down for maintenance</p>'), {});
+});
+
+test('a problem with the district notes still saves the reports', async (t) => {
+  const log = t.mock.method(console, 'log', () => {});
+  for (const last of [() => new Response('', { status: 429 }), () => { throw new Error('timed out'); }]) {
+    const { file } = out();
+    const pages = serve(linn, johnson, jones, delaware, '', '', '');
+    await run((url) => (new URL(url).search ? pages() : last()), file);
+    const saved = JSON.parse(readFileSync(file, 'utf8'));
+    assert.ok(saved.waters.MAC52);
+    assert.deepEqual(saved.districts, {});
+  }
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]).filter((l) => l.startsWith('District')),
+    ['District notes failed: HTTP 429', 'District notes failed: timed out']);
 });
 
 // Their waters can all go weeks without a report, which must not hold up the others.
@@ -145,7 +176,7 @@ test('empty pages from the smaller counties still save the other counties', asyn
   const { file } = out();
   await run(serve(linn, johnson, '<p></p>', '<p></p>'), file);
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(file, 'utf8')).waters), ['RCR57', 'PLC57', 'COR52', 'RIR52', 'MAC52']);
-  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]), ['Missing: RCR16, RWR53, RMR28, IOW48, HAN06, CEN53']);
+  assert.deepEqual(log.mock.calls.map((c) => c.arguments[0]), ['Missing: RCR16, RWR53, RMR28, IOW48, HAN06, CEN53', 'No district note: Macbride, Manchester']);
 });
 
 for (const [why, fetchFn, message] of [

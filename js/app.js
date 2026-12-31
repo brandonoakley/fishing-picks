@@ -7,7 +7,7 @@ import { drawAxis, drawChart, drawSmallChart, hourAt, levelOf } from './chart.js
 import { createTrips } from './trips.js';
 import { currentFlow } from './water.js';
 import {
-  STALE, windowText, tempText, agoText, dateText, centralDate, dnrText,
+  STALE, windowText, tempText, agoText, dateText, centralDate, dnrText, districtNotes,
   hourText, scoreText, fishAt, capital, graphTitle, tiesText, outlookText, placeText, headline, isUpdating, notices, reviewRows, mergeLoad, splitGroups, tallyText,
 } from './format.js';
 
@@ -414,6 +414,10 @@ function draw() {
   $('not').hidden = !data.weather || !notRecommended.length;
   fill($('not-title'), `Not recommended (${notRecommended.length})`);
   fill($('not-list'), notRecommended.map(({ water, reason }) => el('li', {}, `${water.name}: ${reason}`)));
+  const notes = districtNotes(data.dnr, now);
+  $('notes').hidden = !notes.length;
+  fill($('notes-list'), notes.map(({ title, comment, warning }) =>
+    el('li', {}, el('strong', {}, title), ` ${comment}`, warning && el('strong', {}, ` ${warning}`))));
   $('also').hidden = !alsoReported.length;
   fill($('also-list'), alsoReported.map(({ water, name, rating, date }) =>
     el('li', {}, `${water.name}: ${name}, ${rating} (${dateText(date)})`)));

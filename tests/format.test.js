@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  windowText, tempText, agoText, dateText, centralDate, dnrText, headline, isUpdating, notices, reviewRows, mergeLoad, splitGroups, tallyText,
+  windowText, tempText, agoText, dateText, centralDate, dnrText, districtNotes, headline, isUpdating, notices, reviewRows, mergeLoad, splitGroups, tallyText,
 } from '../js/format.js';
 
 const MIN = 60e3, H = 60 * MIN, D = 24 * H;
@@ -159,4 +159,19 @@ test('the tally leaves out parts with no trips', () => {
   assert.equal(text({ logged: 1 }), '1 trip logged. None were from Go, Good or Maybe picks yet.');
   assert.equal(text({ logged: 2 }), '2 trips logged. None were from Go, Good or Maybe picks yet.');
   assert.equal(text({ baseline: 0 }), 'No Go, Good or Maybe picks logged yet. Before the app: about 0 of 10.');
+});
+
+test('district notes show for two weeks with their date, and one about ice gets a warning', () => {
+  const now = Date.parse('2026-12-31T02:00Z'); // still December 30 in Iowa
+  const notes = (date, comment = 'Walleye are biting.') => districtNotes({ districts: { Manchester: { comment, date } } }, now);
+  assert.deepEqual(notes('2026-12-23'), [{ title: 'Manchester district (Maquoketa River and Lake Delhi), Dec 23, 2026:',
+    comment: 'Walleye are biting.', warning: null }]);
+  assert.equal(notes('2026-12-30').length, 1);
+  assert.equal(notes('2026-12-17').length, 1);
+  for (const date of ['2026-12-16', '2026-12-31', null, 'soon']) assert.deepEqual(notes(date), []);
+  for (const comment of ['Safe ice on most ponds.', 'Lakes are frozen.', 'Ponds froze over.', 'Bays are freezing.']) {
+    assert.match(notes('2026-12-23', comment)[0].warning, /can't tell if ice is safe/);
+  }
+  assert.equal(notes('2026-12-23', 'Nice service at the shop.')[0].warning, null);
+  for (const dnr of [null, {}, { districts: {} }]) assert.deepEqual(districtNotes(dnr, now), []);
 });

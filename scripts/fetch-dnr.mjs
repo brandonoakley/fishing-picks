@@ -1,8 +1,9 @@
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { WATERS } from '../js/data.js';
+import { DISTRICTS, WATERS } from '../js/data.js';
 
-const PAGE = 'https://programs.iowadnr.gov/lakemanagement/FishingReport?County=';
+const STATEWIDE = 'https://programs.iowadnr.gov/lakemanagement/FishingReport';
+const PAGE = `${STATEWIDE}?County=`;
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' };
 // One pass, so "&amp;lt;" stays the text "&lt;".
@@ -74,11 +75,25 @@ export function parseReport(html) {
   return waters;
 }
 
+// Staff notes for a whole district. Only the statewide page has them.
+export function parseDistricts(html) {
+  const notes = {};
+  for (const block of html.split('<h3>').slice(1)) {
+    const name = block.match(/^\s*([^<]*?) Management District/)?.[1];
+    if (!Object.hasOwn(DISTRICTS, name)) continue;
+    const note = comment(block.split('</ul>')[0].match(/<b>Comments:<\/b>([\s\S]*?)<\/li>/)?.[1]);
+    // Some notes repeat a staff member's name and number, which the page doesn't need.
+    note.comment = note.comment?.replace(/\s*Contact Person:.*?\d{3}-\d{3}-\d{4}\.?/g, '').trim() || null;
+    if (note.comment && note.date) notes[name] = note;
+  }
+  return notes;
+}
+
 export async function run(fetchFn, outPath) {
+  const get = (url) => fetchFn(url, { headers: { 'User-Agent': 'fishing-picks' }, signal: AbortSignal.timeout(30000) });
   const waters = {};
   for (const county of [57, 52, 53, 28, 16, 48, 6]) {
-    const res = await fetchFn(PAGE + county,
-      { headers: { 'User-Agent': 'fishing-picks' }, signal: AbortSignal.timeout(30000) });
+    const res = await get(PAGE + county);
     if (res.status !== 200) throw new Error(`County ${county}: HTTP ${res.status}`);
     const found = parseReport(await res.text());
     // Linn and Johnson always have a report for at least one of their waters, so finding none means the page
@@ -94,8 +109,20 @@ export async function run(fetchFn, outPath) {
   const noIce = REPORTED.filter((code) => waters[code] && waters[code].ice === null);
   if (noIce.length) console.log(`No ice condition: ${noIce.join(', ')}`);
 
+  // The notes are extra, so a problem with them must not hold up the ratings and ice reports.
+  let districts = {};
+  try {
+    const res = await get(STATEWIDE);
+    if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+    districts = parseDistricts(await res.text());
+  } catch (e) {
+    console.log(`District notes failed: ${e.message}`);
+  }
+  const noNote = Object.keys(DISTRICTS).filter((name) => !districts[name]);
+  if (noNote.length) console.log(`No district note: ${noNote.join(', ')}`);
+
   mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(`${outPath}.tmp`, `${JSON.stringify({ collected: new Date().toISOString(), waters }, null, 2)}\n`);
+  writeFileSync(`${outPath}.tmp`, `${JSON.stringify({ collected: new Date().toISOString(), waters, districts }, null, 2)}\n`);
   renameSync(`${outPath}.tmp`, outPath);
 }
 
