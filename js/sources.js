@@ -13,7 +13,7 @@ const MESSAGES = {
   weather: "Couldn't get the forecast. Check your signal, then tap Retry.", rivers: "Couldn't get river levels.", dnr: "Couldn't get the DNR reports.",
 };
 // Two waters can share a gauge, so ask for each only once.
-const TEMP_SITES = [...new Set(WATERS.flatMap(w => [...(w.tempSites ?? []), ...(w.coldSites ?? [])]))];
+const TEMP_SITES = [...new Set(WATERS.flatMap(w => [...(w.tempSites ?? []), ...(w.coldSites ?? []), ...(w.guideSites ?? [])]))];
 const FLOW_SITES = [...new Set(WATERS.flatMap(w => w.flowSite ?? []))];
 
 function parseWeather({ daily, hourly }, now) {

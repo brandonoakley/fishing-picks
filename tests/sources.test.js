@@ -33,7 +33,7 @@ test('turns the live samples into days, air, hours, readings and flow', async ()
   assert.deepEqual(weather.air[0], { start: 1797832800e3, c: 2.4 });
   assert.deepEqual(weather.hours[1], { time: 1798160400e3, cloud: 5, gustMph: 19.9, feelsC: -13.8, code: 0 });
   const time = Date.UTC(2026, 11, 25, 0, 15);
-  assert.deepEqual(rivers.readings, { '05464420': [{ c: 1, time }], '05464315': [{ c: 9, time }] });
+  assert.deepEqual(rivers.readings, { '05464420': [{ c: 1, time }], '05464315': [{ c: 9, time }], '05412500': [] });
   assert.equal(rivers.flow['05464500'].length, 6);
   assert.deepEqual(rivers.flow['05464500'].at(-1), { time: Date.UTC(2026, 11, 25), cfs: 6050 });
   assert.deepEqual(rivers.flow['05453520'], []);
@@ -142,7 +142,7 @@ test('asks for the right data, with a 20-second limit on every request', async t
   assert.equal(new Set(calls.map(c => c.url)).size, calls.length);
   const url = part => calls.find(c => c.url.includes(part)).url;
   assert.match(url('open-meteo'), /past_days=60&forecast_days=8&timezone=America\/Chicago&timeformat=unixtime&wind_speed_unit=mph$/);
-  assert.match(url('latest-continuous'), /=USGS-05464420,USGS-05464315&parameter_code=00010&/);
+  assert.match(url('latest-continuous'), /=USGS-05464420,USGS-05464315,USGS-05412500&parameter_code=00010&/);
   assert.match(url('USGS-05464500'), /&parameter_code=00060&time=2026-12-23T18:55:00.000Z\/\.\.&limit=300$/);
   assert.equal(calls.find(c => c.url === 'data/dnr.json').options.cache, 'no-cache');
 });

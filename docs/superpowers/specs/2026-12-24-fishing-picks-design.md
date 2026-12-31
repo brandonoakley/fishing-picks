@@ -254,33 +254,38 @@ Northern pike is always low, and the page says why wherever a pike pick is shown
 
 - **Cedar River, both stretches:** use the USGS sensor at Palo (05464420). The one at Vinton (05464315) was the backup until December 30, 2026. It read 3°C warmer than Palo in November and 6°C warmer in December, so now only a cold reading from it counts, and only for ice.
 - **Everything else:** estimate from past air temperature with a running average: `water = water + (that day's average air - water) / days`, starting 60 days back, with a floor of 0.5°C. Use 4 days for rivers and 7 for lakes.
-- **Other rivers:** when there's no DNR reading to use, move today's estimate halfway to Palo's reading. Later days carry on from there. It's still shown as estimated.
+- **River correction:** when a river has no reading of its own to use, correct today's estimate by how far off the river estimate is at two guide sensors: Palo, and the Turkey River at Garber (05412500, about 55 miles north). With both, use their average. With one, use half of it. Later days carry on from there. It's still shown as estimated.
+- **Iowa River below Coralville Dam:** estimate it like a lake (7 days and the summer warm-up below), because the water comes out of Coralville Lake. Correct it by half of Palo's gap only; the Turkey River didn't help there.
 - **Lakes in summer:** add up to 2°C to the air temperature first, rising from nothing on May 1 to 2°C on June 1, and falling from August 31 to nothing on October 1.
 - **Coming days:** run the same average forward with the forecast. For the Cedar, start it from today's sensor reading.
 - **DNR reading:** if a DNR report from the last 7 days gives a water temperature, start from that instead, unless it's more than 4°C from the estimate for its date.
 - **Reject a sensor reading** if it's older than 6 hours, is blank or below -5°C (such as the "no data" value -999999), or is more than 4°C from the estimate. A reading from -5 to 0°C counts as 0, because sensors in icy water can read slightly low.
 - **Missing air temperature:** a day with no air temperature and no reading of its own gets no picks: "Forecast is missing."
 
-**The ice checks also count a slower, plain estimate:** 7 days for rivers and most lakes, 14 for the deeper ones (Macbride, Pleasant Creek, Prairie Park, Iowa Lake, Hannen), with no summer or Palo change. That was the only estimate until December 30, 2026. Keeping it means the changes above can add an ice warning but not remove one.
+**The ice checks also count a slower, plain estimate:** 7 days for rivers and most lakes, 14 for the deeper ones (Macbride, Pleasant Creek, Prairie Park, Iowa Lake, Hannen), with no summer warm-up or river correction. That was the only estimate until December 30, 2026. Keeping it means the changes above can add an ice warning but not remove one.
 
 **Tested on past readings, December 30, 2026.** Each number is how far off the estimate typically was, in °C. All used Cedar Rapids air temperatures, as the app does, except the last row, which used each lake's own.
 
 | Water | Before | Now |
 |---|---|---|
 | Cedar at Palo, 2020-2026, estimate only | 1.7 | 1.4 |
-| Cedar at Waverly, 2012-2026 | 1.4 | 0.9 |
-| Maquoketa near Green Island, 2014-2018 | 1.9 | 1.1 |
-| Turkey River, 2012-2026 | 1.6 | 1.1 |
+| Wapsipinicon near Central City, 2017-2022, 684 days | 1.9 | 1.1 |
+| Iowa River at Iowa City, 2014-2017, 812 days | 2.9 | 1.6 |
+| Cedar at Waverly, 2012-2026 | 1.4 | 0.8 |
+| Maquoketa near Green Island, 2014-2018 | 2.0 | 1.1 |
+| Turkey River, 2012-2026, corrected by Palo only | 1.7 | 1.1 |
 | Old Mans Creek near Iowa City, 2012-2015 | 1.6 | 1.1 |
-| North Fork Maquoketa near Fulton, 2012-2014 | 1.7 | 1.2 |
-| Two small streams | 1.8 to 2.0 | 1.8 to 2.0 |
+| North Fork Maquoketa near Fulton, 2012-2014 | 1.7 | 1.0 |
+| Two small streams | 1.9 to 2.0 | 1.8 to 1.9 |
 | Eight lakes in the app, 676 DNR samples since 2000 | 2.8 | 1.3 |
 | Spirit Lake and West Okoboji, 2018-2023 | 1.2 to 1.6 | 1.0 to 1.2 |
 
-- River rows after the first are days when Palo also had a reading. The 4 days and the summer warm-up were chosen on other lakes and earlier years. The halfway step was chosen on these rivers, so expect a little less from it.
+- River rows after the first are days when Palo also had a reading. The 4 days and the summer warm-up were chosen on other lakes and earlier years. The river correction was chosen on these rivers, so expect a little less from it.
 - The eight lakes are Macbride, Pleasant Creek, Coralville, Iowa Lake, Hannen, Central Park, Kent Park and Delhi, which has only 6 samples. Using 7 days instead of 14 for the deeper ones was chosen from these samples.
 - DNR samples are taken by day, when the surface is warmest, so part of the old gap is that. In April and May the lake estimate still runs about 2.5°C cool.
-- The Wapsipinicon and the Iowa below the dam have no past daily readings to test. Water leaving Coralville Lake may behave differently from a free-flowing river.
+- The Wapsipinicon and Iowa City readings are from University of Iowa sensors (IIHR—Hydroscience & Engineering, through IWQIS). Neither has reported a temperature since 2022, so they're for testing only. Treating the Iowa River like a lake was chosen after seeing its readings. It improved both halves of them, 2014-2015 and 2016-2017.
+- At Iowa City two separate sensors agreed within 0.1°C, and nine DNR samples from Coralville Lake were 0.1 to 1.0°C cooler on the same days. The estimate there still runs about 1.3°C cool.
+- On December 30, 2026, no University of Iowa sensor on the app's waters was reporting temperature. The other live USGS ones are too far, on the Mississippi or Des Moines, or don't act like a river here: Morgan Creek is a small stream, and one is a well.
 
 ## Basic checks
 

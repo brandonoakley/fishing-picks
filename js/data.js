@@ -25,14 +25,18 @@ export const SPECIES = {
 export const ICE_RISK_C = 4;
 
 // tau is how many days of air temperature the water follows. coldTau is the slower one the ice checks also use.
+export const RIVER_TAU = 4;
 const lake = (code, name, fish, more) =>
   ({ code, name, kind: 'lake', tau: 7, shore: true, boat: true, reported: false, fish, ...more });
 const river = (code, name, fish, more) =>
-  ({ code, name, kind: 'river', tau: 4, coldTau: 7, shore: true, boat: false, reported: true, fish, ...more });
+  ({ code, name, kind: 'river', tau: RIVER_TAU, coldTau: 7, guideSites: [PALO, TURKEY],
+    shore: true, boat: false, reported: true, fish, ...more });
 
 // The Cedar's temperature sensors. Vinton read up to 6C too warm in late 2026, so it only counts when it's cold, for ice.
-export const PALO = '05464420';
+const PALO = '05464420';
 const VINTON = '05464315';
+// The Turkey River at Garber, about 55 miles north. It only helps correct the other rivers' estimates.
+const TURKEY = '05412500';
 
 export const WATERS = [
   lake('MAC52', 'Lake Macbride', { crappie: .85, walleye: .85, bass: .85, bluegill: .65, catfish: .65 }, { coldTau: 14, reported: true }),
@@ -43,7 +47,9 @@ export const WATERS = [
   // To Moscow. The nearest gauge and sensors are all upstream, at or above Cedar Rapids.
   river('RCR16', 'Cedar River below Cedar Rapids', { catfish: .85, walleye: .85, bass: .65, crappie: .65, bluegill: .65 },
     { flowSite: '05464500', highCfs: 15100, tempSites: [PALO], coldSites: [VINTON] }),
-  river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 }, { flowSite: '05453520', highCfs: 6100 }),
+  // This water comes out of Coralville Lake, and past readings follow the lake estimate more closely than the river one.
+  river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 },
+    { flowSite: '05453520', highCfs: 6100, tau: 7, warmsLikeLake: true, guideSites: [PALO] }),
   // Troy Mills to Oxford Junction
   river('RWR53', 'Wapsipinicon River', { walleye: 1, catfish: .85, pike: .85, bass: .65, crappie: .65, bluegill: .65 },
     { flowSite: '05421740', highCfs: 3990 }),

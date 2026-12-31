@@ -1,4 +1,4 @@
-import { SPECIES, WATERS, PALO, lureFor } from './data.js';
+import { SPECIES, WATERS, RIVER_TAU, lureFor } from './data.js';
 import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, whyNotGo, worthIt, confidence } from './score.js';
 import { MAX_GAP_C, tempSeries, lakeSummerC, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from './water.js';
 import { centralDate } from './format.js';
@@ -27,7 +27,7 @@ function dnrReading(entry, air, now) {
 }
 
 function waterTemps(water, entry, air, today, rivers, now) {
-  const warmed = water.kind === 'river' ? air
+  const warmed = water.kind === 'river' && !water.warmsLikeLake ? air
     : air.map(a => ({ ...a, c: Number.isFinite(a.c) ? a.c + lakeSummerC(dayDate(a.start)) : a.c }));
   const seriesFrom = anchor => tempSeries(warmed, water.tau, anchor);
   const estimate = seriesFrom(null);
@@ -43,12 +43,15 @@ function waterTemps(water, entry, air, today, rivers, now) {
     return dnr && Math.abs(dnr.c - series.get(dnr.start)) <= MAX_GAP_C ? dnr : null;
   };
   const reading = readingNear(tempSites, estimate);
-  // Other rivers tend to miss the same way the Cedar does, so move them halfway to Palo's reading.
-  const palo = !reading && water.kind === 'river' ? sensorNear([PALO], estimate) : null;
-  const anchor = reading ?? (palo && { start: today, c: (estimate.get(today) + palo.c) / 2 });
+  // Rivers here tend to miss their estimates the same way, so correct this one by how far off the guide rivers are:
+  // by their average when there are two, or by half when there's one.
+  const usual = tempSeries(air, RIVER_TAU, null);
+  const gaps = (water.guideSites ?? []).flatMap(site => sensorNear([site], usual) ?? []).map(r => r.c - usual.get(today));
+  const guided = gaps.length ? { start: today, c: estimate.get(today) + gaps.reduce((sum, g) => sum + g, 0) / 2 } : null;
+  const anchor = reading ?? guided;
   const series = seriesFrom(anchor);
 
-  // The slower estimate, with no summer or Palo change and its own choice of reading. The ice checks count it too,
+  // The slower estimate, with no summer or guide river change and its own choice of reading. The ice checks count it too,
   // so those changes can't make them less careful.
   const plainFrom = anchor => tempSeries(air, water.coldTau ?? water.tau, anchor);
   const plain = plainFrom(null);

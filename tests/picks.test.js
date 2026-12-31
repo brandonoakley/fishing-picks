@@ -299,7 +299,7 @@ test('a DNR temperature far colder than the estimate still counts for ice, but i
   for (const p of reported) assert.deepEqual([Math.round(p.c), p.warnings[0]], [8, FORMING]);
   for (const [c, waterTempF] of [[6, 35], [8, 37]]) {
     const iowa = today(withReading(c, 'RIR52', { ...reading35F, waterTempF }), 'RIR52', 'walleye');
-    assert.deepEqual([iowa.c, iowa.warnings[0]], [c, POSSIBLE]);
+    assert.deepEqual([Math.round(iowa.c), iowa.warnings[0]], [c + 2, POSSIBLE]); // 2C of summer warm-up
   }
 });
 test('a sensor far colder than the estimate still counts for ice, but is not shown', () => {
@@ -319,7 +319,7 @@ test('every cold reading counts, not only the coldest', () => {
 test('a cold reading with no estimate to compare with still counts for ice', () => {
   const result = build({ weather: airFrom(day => day < 0 ? null : 10), dnr: dnr('RIR52', reading35F) });
   const p = today(result, 'RIR52', 'walleye');
-  assert.deepEqual([p.c, p.warnings[0]], [10, POSSIBLE]);
+  assert.deepEqual([p.c, p.warnings[0]], [12, POSSIBLE]); // 10C air and 2C of summer warm-up
 });
 test('a cold reading is ignored once the estimate is above 12C or the reading is a week old', () => {
   const lake = (c, entry) => at(build({ weather: weather({ c }), dnr: dnr('MAC52', { ...reading35F, ...entry }) }), 'MAC52');
@@ -605,8 +605,26 @@ test('northern pike are scored only on the Wapsipinicon, use DNR code NOP, and a
   assert.deepEqual(build({ dnr: dnr('MAC52', report) }).alsoReported.map(r => r.water.code), ['MAC52']);
 });
 
-test('a river without a sensor moves halfway to Palo, still as an estimate, and closes the gap later', () => {
-  const at22 = over => build({ rivers: rivers({ readings: { '05464420': [{ c: 22, time: NOW - H }] } }), ...over });
+const readings = (palo, turkey) => rivers({ readings: Object.fromEntries(
+  [['05464420', palo], ['05412500', turkey]].map(([site, c]) => [site, c === undefined ? [] : [{ c, time: NOW - H }]])) });
+test('a river without a sensor moves to the average of Palo and the Turkey River, or halfway to one of them', () => {
+  const c = (palo, turkey, code = 'RWR53') => today(build({ rivers: readings(palo, turkey) }), code, 'walleye').c;
+  near(c(22, 23), 22.5);
+  near(c(22), 23.5);
+  near(c(undefined, 23), 24);
+  near(c(22, 20), 23.5); // 5C off, so ignored
+  near(c(22, 23, 'RCR57'), 22); // the Cedar uses its own sensor
+  const cedar = today(build({ rivers: readings(undefined, 23) }), 'RCR57', 'walleye');
+  assert.deepEqual([cedar.c, cedar.measured], [24, false]);
+});
+test('the Iowa River below the dam warms like a lake, plus half of how far off the Cedar is', () => {
+  const c = rivers => today(build({ rivers }), 'RIR52', 'walleye').c;
+  near(c(readings()), 27);
+  near(c(readings(22)), 25.5);
+  near(c(readings(22, 23)), 25.5); // the Turkey River didn't help here
+});
+test('a river moved toward Palo is still an estimate, and closes the gap later', () => {
+  const at22 = over => build({ rivers: readings(22), ...over });
   const p = today(at22(), 'RWR53', 'walleye');
   assert.deepEqual([p.c, p.measured], [23.5, false]);
   const tomorrow = at(at22(), 'RWR53', 'walleye').find(x => x.window.dayStart === TODAY + D);
