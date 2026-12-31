@@ -60,6 +60,7 @@ When a rule or number changes, update the code, its tests, the spec, and the exp
 - **All waters share one Cedar Rapids forecast point**, so local wind and storms don't show up.
 - **Location rows are ordered by the best hour ahead, not by the score now,** which is the owner's choice. Pinned waters come first.
 - **Light drives the daily shape**, so dawn and dusk usually win and midday is usually low. In cold water most scores are Stay home. Neither is a bug.
+- **Crappie, walleye and bass peak in cooler water than growth studies suggest.** Their curves were fitted to old Iowa DNR ratings (see "Temperature" in the spec), so don't move them back to match growth.
 - **Water codes are saved in people's trip logs**, so don't rename them. A new water that has DNR reports also needs its county in `scripts/fetch-dnr.mjs`.
 
 ## Checking a change

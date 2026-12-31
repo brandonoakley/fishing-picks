@@ -38,7 +38,7 @@ test('light shares always add up to 1, and move gradually', () => {
   assert.deepEqual(lightMix(days, TODAY + 18.5 * H), { day: .5, dusk: .5 });
 });
 test('a mix of light scores between its parts', () => {
-  const at = light => scorePick({ speciesId: 'walleye', c: 22, light, cloudPct: 0, abundance: 1, river: 1 }).score;
+  const at = light => scorePick({ speciesId: 'walleye', c: 20, light, cloudPct: 0, abundance: 1, river: 1 }).score;
   assert.deepEqual([at('day'), at({ day: 1 }), at({ day: .5, dusk: .5 }), at('dusk')], [55, 55, 78, 100]);
 });
 test('wind, cold and rain take points off, using the entry that closes the hour', () => {
@@ -126,7 +126,7 @@ test('the graph title follows the fish and access menus', () => {
   assert.equal(title('bass', 'boat'), 'Best largemouth bass scores across waters you can fish by boat');
 });
 test('ties are the other picks that show the same score', () => {
-  const hours = build({ hour: () => ({ gustMph: 30 }) });
+  const hours = build({ c: 20, hour: () => ({ gustMph: 30 }) });
   assert.ok(hours.some(h => h.ties.length));
   for (const { pick, ties, score, fish } of hours) {
     assert.ok(!ties.includes(pick));

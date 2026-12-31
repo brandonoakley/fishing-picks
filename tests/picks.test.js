@@ -40,7 +40,7 @@ test('a pick has every part the page needs', () => {
   assert.equal(p.id, `KEP52|crappie|${TODAY + 18.5 * H}`);
   assert.equal(p.water, WATERS.find(w => w.code === 'KEP52'));
   assert.deepEqual([p.score, p.label, p.lure, p.dnrReport, p.dnrTip, p.c, p.mode, p.shoreOnly, p.boatOnly],
-    [85, 'Good', 'Small jig, deeper, around brush', 'No recent DNR report for this fish.', null, 25, 'open', false, false]);
+    [57, 'Maybe', 'Small jig, deeper, around brush', 'No recent DNR report for this fish.', null, 25, 'open', false, false]);
 });
 test('covers 7 days for every water and species, without finished windows', () => {
   const { picks, notRecommended } = build();
@@ -74,7 +74,7 @@ test('unchecked counts only the windows refused for a missing forecast', () => {
 test('blank evenings hide the only good times, and unchecked says so', () => {
   const evening = n => n % 24 >= 18;
   const good = over => build({ weather: weather({ c: 5, ...over }) });
-  assert.equal(Math.max(...good().picks.map(p => p.score)), 53);
+  assert.equal(Math.max(...good().picks.map(p => p.score)), 51);
   const { picks, unchecked } = good({ hour: n => (evening(n) ? { cloud: null } : {}) });
   assert.ok(picks.length && picks.every(p => p.label === 'Stay home'));
   assert.ok(unchecked > 0);
@@ -129,7 +129,7 @@ test('a forecast day that starts at 11 pm near a clock change still counts as th
   assert.equal(first('RCR57').measured, true);
 });
 test('daytime scores use the average cloud across the window', () => {
-  const cloudy = weather({ c: 22, hour: n => ({ cloud: n % 2 ? 80 : 40 }) });
+  const cloudy = weather({ c: 20, hour: n => ({ cloud: n % 2 ? 80 : 40 }) });
   assert.equal(today(build({ weather: cloudy }), 'MAC52', 'walleye', 'afternoon').score, 64);
 });
 
@@ -437,7 +437,7 @@ test('an ice pick with a high score and a good report is Good, never Go, and say
   assert.deepEqual([p.mode, p.score >= 65, p.label], ['ice', true, 'Good']);
   assert.equal(p.whyNotGo, "Ice fishing is never marked Go, because the app can't tell if ice is safe.");
 });
-const crappie = (...reports) => today(build({ dnr: dnr('MAC52', { fish: reports }) }), 'MAC52', 'crappie');
+const crappie = (...reports) => today(build({ weather: weather({ c: 18 }), dnr: dnr('MAC52', { fish: reports }) }), 'MAC52', 'crappie');
 test('the newer crappie report wins, and same-day ones are averaged', () => {
   assert.equal(crappie().score, 100);
   assert.equal(crappie(fish('BLC', 'Excellent', '2026-07-14'), fish('WHC', 'Slow', '2026-07-15')).score, 63);
@@ -470,7 +470,7 @@ test('Go needs a Good or Excellent report for that fish and water, 14 days old o
   assert.equal(label(fish('BLC', 'Good', '2026-07-15'), fish('WHC', 'Excellent', '2026-07-15')), 'Go');
   assert.equal(label(fish('BLC', 'Fair', '2026-07-15'), fish('WHC', 'Excellent', '2026-07-15')), 'Good');
   // the age counts from today, so later days can still be Go
-  const result = build({ dnr: dnr('MAC52', { fish: [fish('BLC', 'Good', '2026-07-01')] }) });
+  const result = build({ weather: weather({ c: 18 }), dnr: dnr('MAC52', { fish: [fish('BLC', 'Good', '2026-07-01')] }) });
   assert.ok(at(result, 'MAC52', 'crappie').some(p => p.window.dayStart === TODAY + 6 * D && p.label === 'Go'));
   assert.ok(result.picks.every(p => p.label !== 'Go' || (p.water.code === 'MAC52' && p.speciesId === 'crappie')));
 });
@@ -515,7 +515,7 @@ test('the DNR rating is not one of the reasons', () => {
 test('reasons are the top three factors in plain words', () => {
   const texts = (c, code, speciesId, windowId) =>
     today(build({ weather: weather({ c }), rivers: null }), code, speciesId, windowId).reasons;
-  assert.deepEqual(texts(25, 'MAC52', 'crappie', 'dusk'), [
+  assert.deepEqual(texts(18, 'MAC52', 'crappie', 'dusk'), [
     { good: true, text: "Water in crappie's best range" },
     { good: true, text: 'Dusk is a feeding peak' },
     { good: true, text: 'Strong numbers here' }]);
@@ -527,7 +527,7 @@ test('reasons are the top three factors in plain words', () => {
     ['Night is a slower time', 'Low or unknown numbers here', 'Water is cold for bluegill']);
   assert.ok(texts(29, 'RCR57', 'walleye', 'night').some(r => !r.good && r.text === 'Water is warm for walleye'));
   assert.ok(texts(20, 'ROG06', 'crappie', 'dusk').some(r => r.good && r.text === "Water in crappie's best range"));
-  assert.ok(texts(15, 'ROG06', 'crappie', 'dusk').some(r => r.good && r.text === 'Good water temperature for crappie'));
+  assert.ok(texts(13, 'ROG06', 'crappie', 'dusk').some(r => r.good && r.text === 'Good water temperature for crappie'));
 });
 test('a group leads with its best window, and lists the two soonest others within 5 points', () => {
   const w = WATERS.find(x => x.code === 'MAC52');
