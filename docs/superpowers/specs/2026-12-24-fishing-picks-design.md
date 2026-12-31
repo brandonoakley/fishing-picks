@@ -124,17 +124,17 @@ All are roughly within 45 minutes of Cedar Rapids, except the two at Delhi and I
 
 | Water (DNR code) | Scored species and abundance | Access | DNR reports |
 |---|---|---|---|
-| Lake Macbride (MAC52) | crappie 1.0, walleye 1.0, largemouth 0.85, bluegill 0.65, catfish 0.65 | shore, boat | yes |
+| Lake Macbride (MAC52) | crappie 0.85, walleye 0.85, largemouth 0.85, bluegill 0.65, catfish 0.65 | shore, boat | yes |
 | Pleasant Creek Lake (PLC57) | walleye 1.0, largemouth 1.0, bluegill 0.85, crappie 0.85, catfish 0.85 | shore, boat | yes |
 | Coralville Reservoir (COR52) | catfish 1.0, largemouth 0.85, crappie 0.65, bluegill 0.65, walleye 0.65 | boat | yes |
 | Cedar River, La Porte City to Cedar Rapids (RCR57) | catfish 0.85, walleye 0.85, largemouth 0.65, bluegill 0.65 | shore | yes |
 | Cedar River, Cedar Rapids to Moscow (RCR16) | catfish 0.85, walleye 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
 | Iowa River below Coralville Dam (RIR52) | walleye 0.85, catfish 0.65 | shore | yes |
-| Wapsipinicon River, Troy Mills to Oxford Junction (RWR53) | walleye 0.85, catfish 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
+| Wapsipinicon River, Troy Mills to Oxford Junction (RWR53) | walleye 1.0, catfish 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
 | Maquoketa River below Delhi Dam (RMR28) | walleye 1.0, catfish 1.0 | shore | yes |
-| Iowa Lake, Iowa County (IOW48) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65 | shore, boat | yes |
+| Iowa Lake, Iowa County (IOW48) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.85 | shore, boat | yes |
 | Hannen Lake (HAN06) | bluegill 0.85, largemouth 0.85, crappie 0.65, catfish 0.65 | shore, boat | yes |
-| Central Park Lake (CEN53) | bluegill, crappie, largemouth, catfish: all 0.65 | shore, boat | yes |
+| Central Park Lake (CEN53) | bluegill 0.85, largemouth 0.85, crappie 0.65, catfish 0.65 | shore, boat | yes |
 | Kent Park Lake (KEP52) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65 | shore, boat | no |
 | Prairie Park Fishery (PPF57) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.65, walleye 0.65 | shore, boat | no |
 | Lake Delhi (DEL28) | crappie 1.0, largemouth 0.85, bluegill 0.85, catfish 0.65, walleye 0.65 | shore, boat | no |
@@ -145,6 +145,8 @@ All are roughly within 45 minutes of Cedar Rapids, except the two at Delhi and I
 | Mount Vernon Quarry (MVQ57) | bluegill, largemouth, catfish: all 0.65 | shore | no |
 
 Abundance is a judgment from DNR summaries. The Macbride, Pleasant Creek and Coralville summaries are from September 2026; Lake Delhi's is from December 2025; Kent Park, Prairie Park, Iowa Lake and Hannen Lake are from 2019. Waters with no summary use 0.65. River abundance is the weakest: the DNR's river pages have only short summaries, from 2016 (Cedar, Wapsipinicon), 2019 (Iowa) and December 2025 (Maquoketa, and the Cedar below Cedar Rapids).
+
+Six values were nudged on December 30, 2026, because that fish was rated better or worse there than at the other waters, at similar water temperatures, in 35 DNR weekly reports from 2016 to 2025. Up: Wapsipinicon walleye (8 ratings), Iowa Lake catfish (15), and Central Park bluegill and largemouth (7 each). Down: Macbride walleye (35) and crappie (33), even though the DNR's summary calls both strong there. The counts are small, and staff at different waters may not rate alike.
 
 **Other fish.** When a DNR report mentions a species the app doesn't score, such as wiper, white bass or musky, the water shows "DNR also reports: wiper, Fair." These don't get a score because we have no feeding data good enough to support one.
 
@@ -211,7 +213,7 @@ The new curves were drawn after seeing those ratings, so expect less on new ones
 | Walleye | .72 | .55 | 1 | .85 |
 | Channel catfish | .70 | .50 | .90 | 1 |
 | Largemouth bass | 1 | .75 | 1 | .60 |
-| Crappie | .80 | .70 | 1 | .70 |
+| Crappie | .80 | .70 | 1 | .85 |
 | Bluegill | 1 | .80 | .85 | .40 |
 
 - **Dawn** is 1 hour before sunrise to 2 hours after. **Dusk** is 2 hours before sunset to 1 hour after. **Day** is between them. **Night** is the end of dusk to midnight.
@@ -291,13 +293,13 @@ Chosen by species and water temperature. If a DNR comment for that water and spe
 
 | Species | Below 10°C (50°F) | 10-20°C (50-68°F) | Above 20°C (68°F) |
 |---|---|---|---|
-| Walleye | Jig with a minnow, slow near bottom | Jig with a minnow or soft plastic | Crankbait, or a nightcrawler rig |
+| Walleye | Jig with a minnow, slow near bottom | Jig with a minnow or soft plastic | Nightcrawler rig, or a crankbait |
 | Channel catfish | Cut bait in deep holes | Cut bait or dead minnows | Prepared bait or cut bait |
 | Largemouth bass | Jerkbait with long pauses | Spinnerbait or jerkbait | Soft plastic worm; topwater at dawn and dusk |
 | Crappie | Small jig with a minnow, slow | Small jig or minnow under a bobber, near brush | Small jig, deeper, around brush |
 | Bluegill | Tiny jig with a waxworm | Small jig or worm under a bobber | Worm under a bobber, or a small surface fly |
 
-These are common practice, not research. The builder should check them against the DNR's species pages.
+These are common practice, not research, except that walleye bait comes first because 66% of live-bait trips caught walleye in the Escanaba Lake study, against 39% with artificial bait only. The builder should check them against the DNR's species pages.
 
 ## Trip log
 
@@ -350,6 +352,7 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 | Bass feed much less below 50°F, feed actively in the shallows at 55-62°F, and avoid water above 80°F. | [Iowa DNR](https://iowadnr.gov/things-do/fishing/iowa-fish-species/largemouth-bass) | Temperature |
 | Catfish feeding picks up above 40°F. Rising water helps, falling water hurts. | [Iowa DNR](https://iowadnr.gov/things-do/fishing/iowa-fish-species/channel-catfish) | Temperature, river |
 | Catfish feed actively from sundown to about midnight at 50-94°F. | [Florida Museum](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/ictalurus-punctatus) | Light |
+| Black crappie moved least by day, and more from evening to morning. Movement, not bites. Read as an abstract only. | [Brant Lake, South Dakota, 1991](https://scilit.com/publications/e2e09d7ecaf7561c908a123d6eb0faa1) | Light |
 | Crappie feeding peaks in the evening. | [Wisconsin DNR](https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/Species_crappie.pdf) | Light |
 | Bluegill catch in nets was highest around dawn. Read as a search summary only. | [Shoup and others, 2004](https://agriculture.okstate.edu/departments-programs/natural-resource/research/natural-resource-labs/shoup-fisheries-management-and-fisheries-ecology-lab/site-file/documents/publications/shoup-et-al-2004.pdf) | Light |
 

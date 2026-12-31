@@ -10,7 +10,7 @@ export const SPECIES = {
     light: { dawn: 1, day: .75, dusk: 1, night: .6 } },
   crappie: { name: 'Crappie', dnrCodes: ['BLC', 'WHC'], cloudBonus: 0,
     temp: [[0, .4], [7, .55], [12, .8], [16, 1], [20, 1], [24, .75], [28, .45], [30, .3]],
-    light: { dawn: .8, day: .7, dusk: 1, night: .7 } },
+    light: { dawn: .8, day: .7, dusk: 1, night: .85 } },
   bluegill: { name: 'Bluegill', dnrCodes: ['BLG'], cloudBonus: 0,
     temp: [[0, .35], [10, .5], [20, .85], [24, 1], [27, 1], [30, .5], [35, 0]],
     light: { dawn: 1, day: .8, dusk: .85, night: .4 } },
@@ -25,7 +25,7 @@ const river = (code, name, fish, more) =>
   ({ code, name, kind: 'river', tau: 7, shore: true, boat: false, reported: true, fish, ...more });
 
 export const WATERS = [
-  lake('MAC52', 'Lake Macbride', { crappie: 1, walleye: 1, bass: .85, bluegill: .65, catfish: .65 }, { tau: 14, reported: true }),
+  lake('MAC52', 'Lake Macbride', { crappie: .85, walleye: .85, bass: .85, bluegill: .65, catfish: .65 }, { tau: 14, reported: true }),
   lake('PLC57', 'Pleasant Creek Lake', { walleye: 1, bass: 1, bluegill: .85, crappie: .85, catfish: .85 }, { tau: 14, reported: true }),
   lake('COR52', 'Coralville Reservoir', { catfish: 1, bass: .85, crappie: .65, bluegill: .65, walleye: .65 }, { shore: false, reported: true }),
   river('RCR57', 'Cedar River above Cedar Rapids', { catfish: .85, walleye: .85, bass: .65, bluegill: .65 },
@@ -35,14 +35,14 @@ export const WATERS = [
     { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
   river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 }, { flowSite: '05453520', highCfs: 6100 }),
   // Troy Mills to Oxford Junction
-  river('RWR53', 'Wapsipinicon River', { walleye: .85, catfish: .85, bass: .65, crappie: .65, bluegill: .65 },
+  river('RWR53', 'Wapsipinicon River', { walleye: 1, catfish: .85, bass: .65, crappie: .65, bluegill: .65 },
     { flowSite: '05421740', highCfs: 3990 }),
   // The nearest live gauge is upstream of Lake Delhi, at Manchester.
   river('RMR28', 'Maquoketa River below Delhi Dam', { walleye: 1, catfish: 1 },
     { flowSite: '05416900', highCfs: 608, rule: 'All bass are catch and release for about 4.5 miles below the dam.' }),
-  lake('IOW48', 'Iowa Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }, { tau: 14, reported: true }),
+  lake('IOW48', 'Iowa Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .85 }, { tau: 14, reported: true }),
   lake('HAN06', 'Hannen Lake', { bluegill: .85, bass: .85, crappie: .65, catfish: .65 }, { tau: 14, reported: true }),
-  lake('CEN53', 'Central Park Lake', { bluegill: .65, crappie: .65, bass: .65, catfish: .65 }, { reported: true }),
+  lake('CEN53', 'Central Park Lake', { bluegill: .85, crappie: .65, bass: .85, catfish: .65 }, { reported: true }),
   lake('KEP52', 'Kent Park Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }),
   lake('PPF57', 'Prairie Park Fishery', { bluegill: .85, crappie: .85, bass: .85, catfish: .65, walleye: .65 }, { tau: 14 }),
   lake('DEL28', 'Lake Delhi', { crappie: 1, bass: .85, bluegill: .85, catfish: .65, walleye: .65 }),
@@ -55,7 +55,7 @@ export const WATERS = [
 
 // [below 10C, 10-20C, above 20C]
 const LURES = {
-  walleye: ['Jig with a minnow, slow near bottom', 'Jig with a minnow or soft plastic', 'Crankbait, or a nightcrawler rig'],
+  walleye: ['Jig with a minnow, slow near bottom', 'Jig with a minnow or soft plastic', 'Nightcrawler rig, or a crankbait'],
   catfish: ['Cut bait in deep holes', 'Cut bait or dead minnows', 'Prepared bait or cut bait'],
   bass: ['Jerkbait with long pauses', 'Spinnerbait or jerkbait', 'Soft plastic worm'],
   crappie: ['Small jig with a minnow, slow', 'Small jig or minnow under a bobber, near brush', 'Small jig, deeper, around brush'],
