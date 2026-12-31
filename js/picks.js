@@ -1,6 +1,6 @@
-import { SPECIES, WATERS, lureFor } from './data.js';
+import { SPECIES, WATERS, PALO, lureFor } from './data.js';
 import { RATINGS, windowsFor, riverFactor, scorePick, labelFor, whyNotGo, worthIt, confidence } from './score.js';
-import { MAX_GAP_C, tempSeries, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from './water.js';
+import { MAX_GAP_C, tempSeries, lakeSummerC, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from './water.js';
 import { centralDate } from './format.js';
 import { iceRule, isBoatOnly, windowChecks } from './checks.js';
 
@@ -27,26 +27,46 @@ function dnrReading(entry, air, now) {
 }
 
 function waterTemps(water, entry, air, today, rivers, now) {
-  const seriesFrom = anchor => tempSeries(air, water.tau, anchor);
+  const warmed = water.kind === 'river' ? air
+    : air.map(a => ({ ...a, c: Number.isFinite(a.c) ? a.c + lakeSummerC(dayDate(a.start)) : a.c }));
+  const seriesFrom = anchor => tempSeries(warmed, water.tau, anchor);
   const estimate = seriesFrom(null);
-  const sites = (water.tempSites ?? []).map(site => (rivers?.readings?.[site] ?? []).map(r => ({ ...r, site })));
-  const sensor = chooseSensor(sites.flatMap(readings => readings.slice(-1)), estimate.get(today), now);
+  const { tempSites = [], coldSites = [] } = water, allSites = [...tempSites, ...coldSites];
+  const readingsAt = sites => sites.map(site => (rivers?.readings?.[site] ?? []).map(r => ({ ...r, site })));
+  const sensorNear = (sites, series) =>
+    chooseSensor(readingsAt(sites).flatMap(readings => readings.slice(-1)), series.get(today), now);
   const dnr = dnrReading(entry, air, now);
-  const dnrFits = dnr && Math.abs(dnr.c - estimate.get(dnr.start)) <= MAX_GAP_C;
-  const anchor = sensor ? { start: today, c: sensor.c } : dnrFits ? dnr : null;
+  // The reading to start from: a sensor, or else the DNR's, if it's close enough to the series.
+  const readingNear = (sites, series) => {
+    const sensor = sensorNear(sites, series);
+    if (sensor) return { start: today, c: sensor.c, sensor };
+    return dnr && Math.abs(dnr.c - series.get(dnr.start)) <= MAX_GAP_C ? dnr : null;
+  };
+  const reading = readingNear(tempSites, estimate);
+  // Other rivers tend to miss the same way the Cedar does, so move them halfway to Palo's reading.
+  const palo = !reading && water.kind === 'river' ? sensorNear([PALO], estimate) : null;
+  const anchor = reading ?? (palo && { start: today, c: (estimate.get(today) + palo.c) / 2 });
   const series = seriesFrom(anchor);
 
+  // The slower estimate, with no summer or Palo change and its own choice of reading. The ice checks count it too,
+  // so those changes can't make them less careful.
+  const plainFrom = anchor => tempSeries(air, water.coldTau ?? water.tau, anchor);
+  const plain = plainFrom(null);
+  const plainReading = readingNear(allSites, plain);
+  const plains = [plain, plainFrom(reading), plainFrom(plainReading)];
   // Ice decisions take the coldest value, counting even readings too far off to show, or with no estimate to
   // compare with. A warm reading can't win, because the plain estimate is always in the comparison.
-  const fresh = sites.flat().filter(r => Number.isFinite(r.c) && now - r.time < 6 * HOUR).map(r => ({ start: today, c: r.c }));
-  const plausible = [...fresh, ...(dnr ? [dnr] : [])].filter(r => !(estimate.get(r.start) > NO_ICE_C));
-  const candidates = [estimate, series, ...plausible.map(seriesFrom)];
-  // Days with neither an air temperature nor a reading are left out.
-  const known = air.filter(a => Number.isFinite(a.c) || a.start === anchor?.start);
+  const fresh = readingsAt(allSites).flat().filter(r => Number.isFinite(r.c) && now - r.time < 6 * HOUR)
+    .map(r => ({ start: today, c: r.c }));
+  const plausible = [...fresh, ...(dnr ? [dnr] : [])]
+    .filter(r => !(Math.min(estimate.get(r.start), plain.get(r.start)) > NO_ICE_C));
+  const candidates = [...plains, estimate, series, ...plausible.flatMap(r => [seriesFrom(r), plainFrom(r)])];
+  // Days with neither an air temperature nor a reading are left out. The reading must fit the slower estimate too.
+  const known = air.filter(a => Number.isFinite(a.c) || (a.start === reading?.start && a.start === plainReading?.start));
   const iceTemps = new Map(known.map(({ start }) => [start, Math.min(...candidates.map(s => s.get(start)))]));
   // Ice picks need every day cold, so there the cautious value is the warmest: one cold reading can't keep them going.
-  const warmest = new Map(known.map(({ start }) => [start, Math.max(estimate.get(start), series.get(start))]));
-  return { series, iceTemps, warmest, sensor };
+  const warmest = new Map(known.map(({ start }) => [start, Math.max(...[...plains, estimate, series].map(s => s.get(start)))]));
+  return { series, iceTemps, warmest, sensor: reading?.sensor ?? null };
 }
 
 const usable = f => Object.hasOwn(RATINGS, f.rating) && f.age !== null && f.age <= 21;

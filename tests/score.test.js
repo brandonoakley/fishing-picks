@@ -111,7 +111,7 @@ test('waters table is consistent', () => {
   assert.deepEqual(WATERS.filter(w => w.reported).map(w => w.code), ['MAC52', 'PLC57', 'COR52', 'RCR57', 'RCR16', 'RIR52', 'RWR53', 'RMR28', 'IOW48', 'HAN06', 'CEN53']);
   assert.deepEqual(WATERS.filter(w => w.rule).map(w => [w.code, w.rule]),
     [['RMR28', 'All bass are catch and release for about 4.5 miles below the dam.']]);
-  assert.deepEqual(WATERS.filter(w => w.tau === 14).map(w => w.code), ['MAC52', 'PLC57', 'IOW48', 'HAN06', 'PPF57']);
+  assert.deepEqual(WATERS.filter(w => w.coldTau === 14).map(w => w.code), ['MAC52', 'PLC57', 'IOW48', 'HAN06', 'PPF57']);
   for (const w of WATERS) for (const id of Object.keys(w.fish)) assert.ok(SPECIES[id], `${w.code} ${id}`);
 });
 test('river changes of exactly 5, -5 and 25, and exactly 48 hours ahead', () => {

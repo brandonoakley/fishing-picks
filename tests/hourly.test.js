@@ -179,8 +179,9 @@ test('each fish has its own score, and the hour takes the best', () => {
   assert.deepEqual(Object.keys(load({}, { species: 'bass' }).all[0].fish), ['bass']);
 });
 test('weather lowers every fish, a storm zeroes them and a missing forecast leaves gaps', () => {
-  const calm = build()[2].fish;
-  const at15 = change => build({ hour: n => n === 15 ? change : {} })[2].fish;
+  // From shore, because a gust that strong also blocks boat-only water.
+  const calm = build({}, { access: 'shore' })[2].fish;
+  const at15 = change => build({ hour: n => n === 15 ? change : {} }, { access: 'shore' })[2].fish;
   assert.deepEqual(at15({ gustMph: 35 }), Object.fromEntries(Object.entries(calm).map(([id, s]) => [id, Math.round(s * .6)])));
   assert.ok(Object.values(at15({ code: 95 })).every(s => s === 0));
   assert.ok(Object.values(at15({ cloud: null })).every(s => s === null));

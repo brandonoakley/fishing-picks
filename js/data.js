@@ -24,20 +24,25 @@ export const SPECIES = {
 // Well above freezing, because the water temperature estimate can be several degrees off.
 export const ICE_RISK_C = 4;
 
+// tau is how many days of air temperature the water follows. coldTau is the slower one the ice checks also use.
 const lake = (code, name, fish, more) =>
   ({ code, name, kind: 'lake', tau: 7, shore: true, boat: true, reported: false, fish, ...more });
 const river = (code, name, fish, more) =>
-  ({ code, name, kind: 'river', tau: 7, shore: true, boat: false, reported: true, fish, ...more });
+  ({ code, name, kind: 'river', tau: 4, coldTau: 7, shore: true, boat: false, reported: true, fish, ...more });
+
+// The Cedar's temperature sensors. Vinton read up to 6C too warm in late 2026, so it only counts when it's cold, for ice.
+export const PALO = '05464420';
+const VINTON = '05464315';
 
 export const WATERS = [
-  lake('MAC52', 'Lake Macbride', { crappie: .85, walleye: .85, bass: .85, bluegill: .65, catfish: .65 }, { tau: 14, reported: true }),
-  lake('PLC57', 'Pleasant Creek Lake', { walleye: 1, bass: 1, bluegill: .85, crappie: .85, catfish: .85 }, { tau: 14, reported: true }),
+  lake('MAC52', 'Lake Macbride', { crappie: .85, walleye: .85, bass: .85, bluegill: .65, catfish: .65 }, { coldTau: 14, reported: true }),
+  lake('PLC57', 'Pleasant Creek Lake', { walleye: 1, bass: 1, bluegill: .85, crappie: .85, catfish: .85 }, { coldTau: 14, reported: true }),
   lake('COR52', 'Coralville Reservoir', { catfish: 1, bass: .85, crappie: .65, bluegill: .65, walleye: .65 }, { shore: false, reported: true }),
   river('RCR57', 'Cedar River above Cedar Rapids', { catfish: .85, walleye: .85, bass: .65, bluegill: .65 },
-    { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
+    { flowSite: '05464500', highCfs: 15100, tempSites: [PALO], coldSites: [VINTON] }),
   // To Moscow. The nearest gauge and sensors are all upstream, at or above Cedar Rapids.
   river('RCR16', 'Cedar River below Cedar Rapids', { catfish: .85, walleye: .85, bass: .65, crappie: .65, bluegill: .65 },
-    { flowSite: '05464500', highCfs: 15100, tempSites: ['05464420', '05464315'] }),
+    { flowSite: '05464500', highCfs: 15100, tempSites: [PALO], coldSites: [VINTON] }),
   river('RIR52', 'Iowa River below Coralville Dam', { walleye: .85, catfish: .65 }, { flowSite: '05453520', highCfs: 6100 }),
   // Troy Mills to Oxford Junction
   river('RWR53', 'Wapsipinicon River', { walleye: 1, catfish: .85, pike: .85, bass: .65, crappie: .65, bluegill: .65 },
@@ -45,11 +50,11 @@ export const WATERS = [
   // The nearest live gauge is upstream of Lake Delhi, at Manchester.
   river('RMR28', 'Maquoketa River below Delhi Dam', { walleye: 1, catfish: 1 },
     { flowSite: '05416900', highCfs: 608, rule: 'All bass are catch and release for about 4.5 miles below the dam.' }),
-  lake('IOW48', 'Iowa Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .85 }, { tau: 14, reported: true }),
-  lake('HAN06', 'Hannen Lake', { bluegill: .85, bass: .85, crappie: .65, catfish: .65 }, { tau: 14, reported: true }),
+  lake('IOW48', 'Iowa Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .85 }, { coldTau: 14, reported: true }),
+  lake('HAN06', 'Hannen Lake', { bluegill: .85, bass: .85, crappie: .65, catfish: .65 }, { coldTau: 14, reported: true }),
   lake('CEN53', 'Central Park Lake', { bluegill: .85, crappie: .65, bass: .85, catfish: .65 }, { reported: true }),
   lake('KEP52', 'Kent Park Lake', { bluegill: .85, crappie: .85, bass: .85, catfish: .65 }),
-  lake('PPF57', 'Prairie Park Fishery', { bluegill: .85, crappie: .85, bass: .85, catfish: .65, walleye: .65 }, { tau: 14 }),
+  lake('PPF57', 'Prairie Park Fishery', { bluegill: .85, crappie: .85, bass: .85, catfish: .65, walleye: .65 }, { coldTau: 14 }),
   lake('DEL28', 'Lake Delhi', { crappie: 1, bass: .85, bluegill: .85, catfish: .65, walleye: .65 }),
   lake('ROG06', 'Rodgers Park Lake', { crappie: .65, bluegill: .65, bass: .65, catfish: .65 }),
   lake('SAL52', 'Terry Trueblood Lake', { crappie: .65, bluegill: .65, bass: .65, catfish: .65, walleye: .65 }),

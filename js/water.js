@@ -16,6 +16,15 @@ export function tempSeries(air, tau, anchor) {
   return series;
 }
 
+// Iowa lakes run warmer than the air in summer. Added to the air temperature: nothing until May 1, 2C from June 1
+// to August 31, and nothing again from October 1.
+export function lakeSummerC(date) {
+  const at = md => Date.parse(`${date.slice(0, 4)}-${md}`);
+  const t = Date.parse(date);
+  const rise = (t - at('05-01')) / (at('06-01') - at('05-01')), fall = (at('10-01') - t) / (at('10-01') - at('08-31'));
+  return 2 * Math.max(0, Math.min(1, rise, fall));
+}
+
 export function chooseSensor(readings, estimate, now) {
   const good = readings.find(r =>
     Number.isFinite(r.c) && now - r.time <= 6 * HOUR && Math.abs(r.c - estimate) <= MAX_GAP_C);

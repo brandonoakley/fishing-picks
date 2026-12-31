@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tempSeries, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from '../js/water.js';
+import { tempSeries, lakeSummerC, chooseSensor, currentFlow, flowChange, thawed, stayedCold } from '../js/water.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
 const H = 3600e3, D = 24 * H;
@@ -95,4 +95,11 @@ test('stayedCold needs a value of 4C or colder on every day of the span', () => 
   assert.equal(stayedCold(series([1, 1]), undefined, day), false);
   // days are 23 or 25 hours apart at a clock change
   assert.equal(stayedCold(new Map([[0, 1], [23 / 24 * day, 1], [47 / 24 * day, 1]]), 0, 47 / 24 * day), true);
+});
+
+test('lakes get 2C more in summer, rising through May and fading through September', () => {
+  for (const [date, c] of [['2026-01-15', 0], ['2026-05-01', 0], ['2026-06-01', 2], ['2026-07-15', 2], ['2026-08-31', 2], ['2026-10-01', 0], ['2026-12-31', 0]])
+    assert.equal(lakeSummerC(date), c, date);
+  assert.ok(lakeSummerC('2026-05-16') > .9 && lakeSummerC('2026-05-16') < 1.1);
+  assert.ok(lakeSummerC('2026-09-15') > .9 && lakeSummerC('2026-09-15') < 1.1);
 });
