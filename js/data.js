@@ -83,3 +83,9 @@ export function lureFor(speciesId, c, light) {
   if (speciesId === 'bass' && c > 20 && (light === 'dawn' || light === 'dusk')) return 'Topwater lure';
   return LURES[speciesId][c < 10 ? 0 : c <= 20 ? 1 : 2];
 }
+
+// The DNR districts that cover these waters, by the DNR's name, and where each applies.
+export const DISTRICTS = {
+  Macbride: 'Cedar, Iowa and Wapsipinicon rivers, and most lakes here',
+  Manchester: 'Maquoketa River and Lake Delhi',
+};

@@ -1,4 +1,4 @@
-import { SPECIES } from './data.js';
+import { DISTRICTS, SPECIES } from './data.js';
 import { worthIt } from './score.js';
 
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -59,6 +59,17 @@ export function dnrText(collected, now) {
   if (Number.isNaN(time)) return 'DNR reports: collection date unknown.';
   if (now - time > 2 * DAY) return `DNR reports: last collected ${dateText(centralDate(time))}.`;
   return `DNR reports: collected ${centralDate(time) === centralDate(now) ? 'today' : agoText(time, now)}.`;
+}
+
+// Notes that DNR staff write about a whole district, under two weeks old. They're shown, never scored.
+export function districtNotes(dnr, now) {
+  return Object.entries(DISTRICTS).flatMap(([name, covers]) => {
+    const { comment, date } = dnr?.districts?.[name] ?? {};
+    const age = (Date.parse(centralDate(now)) - Date.parse(date)) / DAY;
+    if (!comment || !(age >= 0 && age < 14)) return [];
+    return [{ title: `${name} district (${covers}), ${dateText(date)}:`, comment,
+      warning: /\b(ice|icy|iced|frozen|froze|freez\w*)\b/i.test(comment) ? "The app can't tell if ice is safe. Check it yourself." : null }];
+  });
 }
 
 // picks are all of them; groups are what the filters leave, Go first.

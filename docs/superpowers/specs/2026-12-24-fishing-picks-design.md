@@ -152,6 +152,8 @@ Six values were nudged on December 30, 2026, because that fish was rated better 
 
 **Other fish.** When a DNR report mentions a species the app doesn't score, such as wiper, white bass or musky, the water shows "DNR also reports: wiper, Fair." These don't get a score because we have no feeding data good enough to support one.
 
+**District notes (D)** were added on December 30, 2026. DNR staff write a short note about each district, and two cover these waters: Macbride (the Cedar, Iowa and Wapsipinicon rivers and most lakes here) and Manchester (the Maquoketa River and Lake Delhi). The page shows each one under 14 days old, with its date and who wrote it. They're too general to count toward a score, a Go or an ice check. A note that mentions ice is followed by "The app can't tell if ice is safe. Check it yourself." Staff names and phone numbers are left out.
+
 The Wapsipinicon was added on December 24, 2026. Its DNR reports are on the Jones County page. Smallmouth bass and northern pike are two of its best fish, but they aren't scored. The stretch above Troy Mills is left out.
 
 The Maquoketa River below Delhi Dam and Lake Delhi were added the same day. The river's DNR reports are on the Delaware County page and cover the whole river above Monticello. All bass are catch and release for about 4.5 miles below the dam, so its cards say so. Smallmouth bass are a main draw there but aren't scored.
@@ -352,20 +354,21 @@ These are builder-facing calls, made on the owner's behalf:
 - **Page:** plain HTML, CSS and JavaScript, with no framework. It reads weather and rivers live each time it opens.
 - **Weather:** Open-Meteo only, replacing the National Weather Service source discussed earlier. One request covers past and forecast temperature, cloud, wind, storms, sunrise and sunset, with no key. It's free for non-commercial use.
 - **Rivers:** the new USGS service, `api.waterdata.usgs.gov`. The older `waterservices.usgs.gov` closes on February 22, 2027, so don't use it. Flow comes from 05464500 (Cedar), 05453520 (Iowa), 05421740 (Wapsipinicon) and 05416900 (Maquoketa at Manchester, upstream of Lake Delhi, the nearest live gauge). Palo returns more than one temperature series, and one is blank and out of date, so take the newest reading that has a value.
-- **Daily helper:** a scheduled GitHub Actions job runs one script each morning. It requests the DNR's Linn, Johnson, Jones, Delaware, Cedar, Iowa and Benton county report pages, pulls out ratings, dates, comments, ice and ramp conditions, and saves one data file beside the page.
+- **Daily helper:** a scheduled GitHub Actions job runs one script each morning. It requests the DNR's Linn, Johnson, Jones, Delaware, Cedar, Iowa and Benton county report pages, pulls out ratings, dates, comments, ice and ramp conditions, and saves one data file beside the page. An eighth request reads the district notes from the statewide page, `FishingReport` with no county.
 - **Hosting:** GitHub Pages, which is free. Free hosting needs a public repository, so the page, code and collected DNR reports would all be public. Trips are never sent there, and nothing personal goes in the repository.
 
 The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?County=57` (Linn), `County=52` (Johnson), `County=53` (Jones), `County=28` (Delaware), `County=16` (Cedar), `County=48` (Iowa) and `County=6` (Benton). Only Linn and Johnson can be counted on to have a report every week, so a week without any from the others doesn't fail the run. Each water is a heading linking to `LakeDetails/<code>` or, for rivers, `RiverStreamDetails/<code>`. Each species is a line such as "Black Crappie - Slow" followed by a comment that usually ends "Last updated on 12/22/2026".
 
 **Test first:** whether the DNR site accepts requests from GitHub's servers. We've only tried it from the owner's computer. If it's refused, stop and come back to the owner; don't work around it.
 
-**DNR permission.** We found no posted rule against collecting these reports, and no clear permission. The helper makes seven requests a day and the page credits and links to the DNR. The owner may want to email the DNR before relying on it.
+**DNR permission.** We found no posted rule against collecting these reports, and no clear permission. The helper makes eight requests a day and the page credits and links to the DNR. The owner may want to email the DNR before relying on it.
 
 ### When something fails
 
 | Problem | What the page does |
 |---|---|
 | DNR page changes or is down | Helper keeps the last good file and the job is marked failed. Old reports fade out by age. The page says "DNR reports: last collected [date]." |
+| District notes missing | The rest is saved as usual, the job logs it, and the page leaves the notes out. |
 | River data missing | Rivers use estimated temperature, no flow adjustment, and "River level unknown, check before you go." |
 | Weather missing | No picks. Says to check the signal, with a retry button. |
 
