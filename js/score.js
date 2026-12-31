@@ -90,7 +90,8 @@ export function labelFor(score, report, mode) {
 
 export const worthIt = pick => pick.label !== 'Stay home';
 
-export function confidence({ measured, hasReport, daysAhead }) {
+export function confidence({ measured, hasReport, daysAhead, doubt }) {
+  if (doubt) return 'low';
   const drops = !measured + !hasReport + (daysAhead > 3);
   return ['high', 'medium', 'low'][Math.min(drops, 2)];
 }

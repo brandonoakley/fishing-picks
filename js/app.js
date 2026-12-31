@@ -84,6 +84,9 @@ const reasonList = reasons => el('ul', { className: 'reasons' }, reasons.map(({ 
 const LEVELS = { Go: 'go', Good: 'go', Maybe: 'maybe', 'Stay home': 'bad' };
 const pickName = ({ water, speciesId, mode }) => `${water.name}: ${fishName(speciesId)}${mode === 'ice' ? ' (Ice fishing)' : ''}`;
 
+// Why every score for this fish is low confidence, if it is.
+const doubtText = ({ speciesId }) => SPECIES[speciesId].doubt ? `. ${SPECIES[speciesId].doubt}` : '';
+
 // inRow leaves out what the row above it already says.
 function card({ lead, also }, now, inRow = false) {
   const { water, label, score, window, c, measured, warnings, reasons,
@@ -101,7 +104,7 @@ function card({ lead, also }, now, inRow = false) {
     also.length ? [el('p', { className: 'also' }, 'Other times:'), el('ul', {}, also.map(p => alsoGood(p, lead, now)))] : null,
     dnrTip ? el('p', {}, `DNR tip (${dateText(dnrTip.date)}): ${dnrTip.text}`) : null,
     el('p', {}, `Try: ${lure}`),
-    el('p', {}, `Confidence: ${lead.confidence}`));
+    el('p', {}, `Confidence: ${lead.confidence}`, doubtText(lead)));
 }
 
 // One line for a pick in the longer list, which opens to its full card.
@@ -141,6 +144,7 @@ function hourDetail({ start, score, label, pick, go, ties, reason, unsure, weath
     warnings.map(warning),
     !place && ties.length ? el('p', {}, tiesText(ties, pick)) : null,
     unsure ? el('p', {}, 'The real score may be lower.') : null,
+    SPECIES[speciesId].doubt ? el('p', {}, `Confidence: low${doubtText(pick)}`) : null,
     reasonList([...reasons, ...weather.map(text => ({ good: false, text }))]),
     weather.length ? el('p', {}, `Fish activity ${pick.score}. Weather takes off ${pick.score - score}.`) : null);
 }

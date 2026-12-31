@@ -172,7 +172,7 @@ test('a water with nothing to fish goes last, with its own reason', () => {
 test('each fish has its own score, and the hour takes the best', () => {
   const { all, places } = load();
   for (const { score, fish } of all) {
-    assert.deepEqual(Object.keys(fish), ['walleye', 'catfish', 'bass', 'crappie', 'bluegill']);
+    assert.deepEqual(Object.keys(fish), ['walleye', 'catfish', 'bass', 'crappie', 'bluegill', 'pike']);
     assert.equal(score, Math.max(...Object.values(fish)));
   }
   for (const { water, hours } of places) assert.deepEqual(Object.keys(hours[0].fish).sort(), Object.keys(water.fish).sort());

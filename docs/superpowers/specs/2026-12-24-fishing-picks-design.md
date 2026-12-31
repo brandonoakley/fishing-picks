@@ -102,7 +102,7 @@ Added December 24, 2026. The owner asked for an hourly score over the next 48 ho
 - **Layout:** the fish scores for the chosen hour sit just above the graph and that hour's details just below, so a tap changes what's next to it. The 45 and 65 limits are named beside the graph, and the best and chosen hours always show their number.
 - **Each hour's score** is the best water and fish for that hour, following the fish and access filters but not "When." It uses the pick score, with light blended over the 2 hours around each boundary, then multiplied by the weather factors below. Cards don't use the weather factors, so an hour can score lower than its card; the detail under the graph shows both parts.
 - **Its title says it covers all waters (D)**, or the ones that fit the From menu, and names the fish if one is chosen. The detail card says "Best pick now" for the current hour, "Best pick" for others, and lists up to three picks with the same score, with their warnings.
-- **One line per fish (D)**, with a legend that gives each fish's score at the chosen hour. The numbers on the graph are the best fish's. On the overall graph a fish's line is its best water for that hour. Each line has an outline in the page's background color, because three of the colors fall under 3:1 contrast against the light bands. Line colors were checked against each other for color blindness and avoid the red, amber and green of the background bands. The small location graphs still show only the best score, colored red to green.
+- **One line per fish (D)**, with a legend that gives each fish's score at the chosen hour. The numbers on the graph are the best fish's. On the overall graph a fish's line is its best water for that hour. Each line has an outline in the page's background color, because some of the colors fall under 3:1 contrast against the light bands. Line colors were checked against each other for color blindness and avoid the red, amber and green of the background bands. The small location graphs still show only the best score, colored red to green.
 - **Colors and labels:** the background is red under 45 (Stay home), amber from 45 (Maybe), green from 65. Green says "Go" only when the pick meets the Go rule, otherwise "Good." A Go wins a tie. When a higher score is only Good, the top line and the detail also name the best Go for that hour, as backed by a DNR report.
 - **Weather that doesn't change the rounded score** is neither counted nor listed.
 - **Blocked hours** (lightning, very high rivers, ice) score 0 with the reason. Hours with a missing forecast are gaps.
@@ -130,7 +130,7 @@ All are roughly within 45 minutes of Cedar Rapids, except the two at Delhi and I
 | Cedar River, La Porte City to Cedar Rapids (RCR57) | catfish 0.85, walleye 0.85, largemouth 0.65, bluegill 0.65 | shore | yes |
 | Cedar River, Cedar Rapids to Moscow (RCR16) | catfish 0.85, walleye 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
 | Iowa River below Coralville Dam (RIR52) | walleye 0.85, catfish 0.65 | shore | yes |
-| Wapsipinicon River, Troy Mills to Oxford Junction (RWR53) | walleye 1.0, catfish 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
+| Wapsipinicon River, Troy Mills to Oxford Junction (RWR53) | walleye 1.0, catfish 0.85, northern pike 0.85, largemouth 0.65, crappie 0.65, bluegill 0.65 | shore | yes |
 | Maquoketa River below Delhi Dam (RMR28) | walleye 1.0, catfish 1.0 | shore | yes |
 | Iowa Lake, Iowa County (IOW48) | bluegill 0.85, crappie 0.85, largemouth 0.85, catfish 0.85 | shore, boat | yes |
 | Hannen Lake (HAN06) | bluegill 0.85, largemouth 0.85, crappie 0.65, catfish 0.65 | shore, boat | yes |
@@ -147,6 +147,8 @@ All are roughly within 45 minutes of Cedar Rapids, except the two at Delhi and I
 Abundance is a judgment from DNR summaries. The Macbride, Pleasant Creek and Coralville summaries are from September 2026; Lake Delhi's is from December 2025; Kent Park, Prairie Park, Iowa Lake and Hannen Lake are from 2019. Waters with no summary use 0.65. River abundance is the weakest: the DNR's river pages have only short summaries, from 2016 (Cedar, Wapsipinicon), 2019 (Iowa) and December 2025 (Maquoketa, and the Cedar below Cedar Rapids).
 
 Six values were nudged on December 30, 2026, because that fish was rated better or worse there than at the other waters, at similar water temperatures, in 35 DNR weekly reports from 2016 to 2025. Up: Wapsipinicon walleye (8 ratings), Iowa Lake catfish (15), and Central Park bluegill and largemouth (7 each). Down: Macbride walleye (35) and crappie (33), even though the DNR's summary calls both strong there. The counts are small, and staff at different waters may not rate alike.
+
+**Northern pike (D)** was added on December 30, 2026, on the Wapsipinicon only and always at low confidence. The DNR calls the pike there "impressive" (a 2016 summary) and lists stockings from 2016 to 2022, but the 456 old ratings were collected only for the other five fish, so its curve hasn't been checked against anything local. That's also why its abundance is 0.85, not 1. Pike elsewhere are still listed without a score.
 
 **Other fish.** When a DNR report mentions a species the app doesn't score, such as wiper, white bass or musky, the water shows "DNR also reports: wiper, Fair." These don't get a score because we have no feeding data good enough to support one.
 
@@ -191,6 +193,9 @@ Straight-line interpolation between these points (water in °C, then factor):
 | Largemouth bass | 0: .15, 10: .35, 13: .70, 18: 1, 24: 1, 27: .80, 30: .60, 36: 0 |
 | Crappie, black and white | 0: .40, 7: .55, 12: .80, 16: 1, 20: 1, 24: .75, 28: .45, 30: .30 |
 | Bluegill | 0: .35, 10: .50, 20: .85, 24: 1, 27: 1, 30: .50, 35: 0 |
+| Northern pike | 0: .35, 6: .50, 10: .70, 15: 1, 21: 1, 25: .55, 29.4: .10 |
+
+Northern pike's curve is a judgment. Growth is best at 19-21°C and 29.4°C is lethal, but the best range starts at 15°C, because the DNR says pike are more active in cool water, and because the other cool-water fish here rated best a little below their growth peak.
 
 The catfish and bluegill ranges come from growth studies. **Crappie, walleye and bass were changed on December 30, 2026,** because fish aren't always caught best where they grow best. Their curves were drawn by hand to fit 456 ratings in 35 Iowa DNR weekly reports from 2016 to 2025, for waters in the app.
 
@@ -215,6 +220,7 @@ The new curves were drawn after seeing those ratings, so expect less on new ones
 | Largemouth bass | 1 | .75 | 1 | .60 |
 | Crappie | .80 | .70 | 1 | .85 |
 | Bluegill | 1 | .80 | .85 | .40 |
+| Northern pike | 1 | .75 | 1 | .40 |
 
 - **Dawn** is 1 hour before sunrise to 2 hours after. **Dusk** is 2 hours before sunset to 1 hour after. **Day** is between them. **Night** is the end of dusk to midnight.
 - **Clouds** raise the Day value for walleye and bass by up to .15, in proportion to cloud cover.
@@ -241,6 +247,8 @@ Starts at high and drops one step for each of these, to a minimum of low:
 - Water temperature is estimated, not measured.
 - There's no DNR report for that species and water within 21 days.
 - The window is more than 3 days away.
+
+Northern pike is always low, and the page says why wherever a pike pick is shown in full.
 
 ## Water temperature
 
@@ -298,6 +306,7 @@ Chosen by species and water temperature. If a DNR comment for that water and spe
 | Largemouth bass | Jerkbait with long pauses | Spinnerbait or jerkbait | Soft plastic worm; topwater at dawn and dusk |
 | Crappie | Small jig with a minnow, slow | Small jig or minnow under a bobber, near brush | Small jig, deeper, around brush |
 | Bluegill | Tiny jig with a waxworm | Small jig or worm under a bobber | Worm under a bobber, or a small surface fly |
+| Northern pike | Large minnow under a bobber | Flashy spoon or spinner | Flashy spoon along weed edges, in the cooler hours |
 
 These are common practice, not research, except that walleye bait comes first because 66% of live-bait trips caught walleye in the Escanaba Lake study, against 39% with artificial bait only. The builder should check them against the DNR's species pages.
 
@@ -355,8 +364,10 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 | Black crappie moved least by day, and more from evening to morning. Movement, not bites. Read as an abstract only. | [Brant Lake, South Dakota, 1991](https://scilit.com/publications/e2e09d7ecaf7561c908a123d6eb0faa1) | Light |
 | Crappie feeding peaks in the evening. | [Wisconsin DNR](https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/Species_crappie.pdf) | Light |
 | Bluegill catch in nets was highest around dawn. Read as a search summary only. | [Shoup and others, 2004](https://agriculture.okstate.edu/departments-programs/natural-resource/research/natural-resource-labs/shoup-fisheries-management-and-fisheries-ecology-lab/site-file/documents/publications/shoup-et-al-2004.pdf) | Light |
+| Best growth: northern pike 19-21°C. Lethal at 29.4°C. Swim most near 20°C, less below 6°C. Hunt at dawn and dusk, inactive at night in one Alberta lake, and feed by day in winter, which the app doesn't model. | [Fisheries and Oceans Canada, 2009](https://waves-vagues.dfo-mpo.gc.ca/Library/337844.pdf) | Temperature, light |
+| Northern pike are more active in cool months and the cooler parts of summer days. They hit live bait and flashy spoons or spinners. | [Iowa DNR](https://www.iowadnr.gov/things-do/fishing/iowa-fish-species/northern-pike) | Temperature, lures |
 
-**Weakest parts:** bass light values, all cold-water values, abundance, and the weight given to DNR reports, including the 14-day limit for Go. They're reasonable starting points, not findings. The page should link to a short "How this works" section that says so.
+**Weakest parts:** everything about northern pike, bass light values, all cold-water values, abundance, and the weight given to DNR reports, including the 14-day limit for Go. They're reasonable starting points, not findings. The page should link to a short "How this works" section that says so.
 
 ## Checks before it's called done
 
