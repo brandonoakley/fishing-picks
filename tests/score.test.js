@@ -27,8 +27,16 @@ test('a fresh Slow report lowers a score and an unknown rating changes nothing',
   assert.equal(scorePick({ ...base, report: { rating: 25, ageDays: 0 } }).score, 53);
   assert.equal(scorePick({ ...base, report: { rating: undefined, ageDays: 0 } }).score, 82);
 });
+test('crappie, walleye and bass score best in cool water and lose points in hot water', () => {
+  const at = (id, c) => interpolate(SPECIES[id].temp, c);
+  for (const [id, cool, hot] of [['crappie', 18, .45], ['walleye', 18, .35], ['bass', 21, .75]]) {
+    assert.equal(at(id, cool), 1, id);
+    assert.ok(at(id, 28) <= hot, id);
+  }
+  assert.ok(at('walleye', 0) < at('crappie', 0));
+});
 test('full cloud raises daytime walleye light by .15 and leaves crappie alone', () => {
-  const s = (speciesId, cloudPct) => scorePick({ ...base, speciesId, c: 22, light: 'day', abundance: 1, cloudPct }).score;
+  const s = (speciesId, cloudPct) => scorePick({ ...base, speciesId, c: 20, light: 'day', abundance: 1, cloudPct }).score;
   assert.equal(s('walleye', 0), 55); assert.equal(s('walleye', 100), 70); assert.equal(s('crappie', 0), s('crappie', 100));
 });
 test('a Good or Excellent report never lowers a score, and can raise one', () => {

@@ -176,7 +176,7 @@ With no DNR report for that water and species, `w` is 0 and the science score st
 - **Stay home:** under 45.
 - **Ice picks are never Go,** whatever the score and report.
 
-By score alone, a year of real weather gave a Go every day from April 8 to November 22, with about 42 a day in July. Weather can't separate one summer day from the next, but local reports can. So Go will be rare, and the eight lakes without DNR reports can't be Go.
+By score alone, and with the temperature curves used until December 30, 2026, a year of real weather gave a Go every day from April 8 to November 22, with about 42 a day in July. Weather can't separate one summer day from the next, but local reports can. So Go will be rare, and the eight lakes without DNR reports can't be Go.
 
 ### Temperature
 
@@ -184,13 +184,25 @@ Straight-line interpolation between these points (water in °C, then factor):
 
 | Species | Points |
 |---|---|
-| Walleye | 0: .40, 12: .70, 20: 1, 24: 1, 29: .20 |
+| Walleye | 0: .30, 7: .55, 12: .80, 16: 1, 21: 1, 25: .65, 29: .20 |
 | Channel catfish | 0: .05, 4.4: .15, 10: .30, 18: .60, 21: .80, 26: 1, 29: 1, 33.5: .10 |
-| Largemouth bass | 0: .15, 10: .35, 13: .70, 24: 1, 27: 1, 30: .70, 36: 0 |
-| Crappie, black and white | 0: .40, 11: .60, 13: .80, 22: 1, 25: 1, 30: .30 |
+| Largemouth bass | 0: .15, 10: .35, 13: .70, 18: 1, 24: 1, 27: .80, 30: .60, 36: 0 |
+| Crappie, black and white | 0: .40, 7: .55, 12: .80, 16: 1, 20: 1, 24: .75, 28: .45, 30: .30 |
 | Bluegill | 0: .35, 10: .50, 20: .85, 24: 1, 27: 1, 30: .50, 35: 0 |
 
-The best ranges come from research. **The cold-water values are judgment.** Studies measure growth, which stops in cold water, but walleye, crappie and bluegill are still caught through the ice.
+The catfish and bluegill ranges come from growth studies. **Crappie, walleye and bass were changed on December 30, 2026,** because fish aren't always caught best where they grow best. Their curves were drawn by hand to fit 456 ratings in 35 Iowa DNR weekly reports from 2016 to 2025, for waters in the app.
+
+The check took pairs of ratings from different reports where one was better, and asked how often the temperature factor picked the better one. A coin flip gets 50%.
+
+| Species | Old curve | New curve |
+|---|---|---|
+| Crappie | 61% | 74% |
+| Walleye | 66% | 72% |
+| Largemouth bass | 49% | 74% |
+
+The new curves were drawn after seeing those ratings, so expect less on new ones. The ratings are staff opinions, not measured catches, and 314 of the 456 use an estimated water temperature: another water's reading that week, or a typical one for the date. Season and temperature move together, so part of the effect may be spawning.
+
+**The cold-water values are still judgment.** Studies measure growth, which stops in cold water, but walleye, crappie and bluegill are still caught through the ice. Walleye is lowest of those three near freezing because Wisconsin ice anglers caught them at about a third of the open-water rate, against a little over half for bluegill and crappie.
 
 ### Light
 
@@ -332,6 +344,9 @@ The DNR pages are `https://programs.iowadnr.gov/lakemanagement/FishingReport?Cou
 | Best growth: largemouth 24-30°C, very little below 15. | [Federal habitat report](https://www.usgs.gov/publications/habitat-suitability-index-models-largemouth-bass) | Temperature |
 | Best growth: young black crappie 22-25°C, none below 11 or above 30. | [Federal habitat report](https://pubs.usgs.gov/publication/fwsobs82_10_6) | Temperature |
 | Best growth: bluegill near 27°C, none below 10 or above 30. | [Federal habitat report](https://pubs.usgs.gov/publication/fwsobs82_10_8) | Temperature |
+| Iowa DNR staff rated crappie and walleye best in water of about 60-69°F and bass at 60-77°F, and all three lower at 78°F and up. | Iowa DNR weekly reports, 2016-2025, such as [October 10, 2024](https://content.govdelivery.com/accounts/IACIO/bulletins/3b9dd00) | Temperature |
+| Nets caught few black crappie in seven Minnesota lakes once spring water passed 20°C. | [Minnesota DNR, 2020](https://files.dnr.state.mn.us/publications/fisheries/investigational_reports/566.pdf) | Temperature |
+| Wisconsin catch rates, ice against open water, in fish per hour: walleye .06 and .18, bluegill .62 and 1.12, black crappie .21 and .36. Read as an abstract only. | [Creel surveys, 1990-2020](https://www.sciencedirect.com/science/article/abs/pii/S0165783623000711) | Temperature |
 | Bass feed much less below 50°F, feed actively in the shallows at 55-62°F, and avoid water above 80°F. | [Iowa DNR](https://iowadnr.gov/things-do/fishing/iowa-fish-species/largemouth-bass) | Temperature |
 | Catfish feeding picks up above 40°F. Rising water helps, falling water hurts. | [Iowa DNR](https://iowadnr.gov/things-do/fishing/iowa-fish-species/channel-catfish) | Temperature, river |
 | Catfish feed actively from sundown to about midnight at 50-94°F. | [Florida Museum](https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/ictalurus-punctatus) | Light |
