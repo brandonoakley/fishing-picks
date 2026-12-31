@@ -130,7 +130,7 @@ test('a forecast day that starts at 11 pm near a clock change still counts as th
 });
 test('daytime scores use the average cloud across the window', () => {
   const cloudy = weather({ c: 20, hour: n => ({ cloud: n % 2 ? 80 : 40 }) });
-  assert.equal(today(build({ weather: cloudy }), 'MAC52', 'walleye', 'afternoon').score, 64);
+  assert.equal(today(build({ weather: cloudy }), 'PLC57', 'walleye', 'afternoon').score, 64);
 });
 
 test('a water with every window blocked is not recommended and has no picks', () => {
@@ -149,7 +149,7 @@ test('a blocked dusk is skipped and the next best window leads', () => {
     return groupPicks(at(result, 'KEP52', 'crappie'))[0].lead;
   };
   assert.equal(lead(() => ({})).window.id, 'dusk');
-  assert.equal(lead(n => n % 24 === 19 ? { code: 95 } : {}).window.id, 'dawn');
+  assert.equal(lead(n => n % 24 === 19 ? { code: 95 } : {}).window.id, 'night');
 });
 test('a window with any unchecked hour is skipped; missing gusts and feels-like only warn from shore', () => {
   for (const missing of [{ code: null }, { code: undefined }, { cloud: null }]) {
@@ -437,7 +437,7 @@ test('an ice pick with a high score and a good report is Good, never Go, and say
   assert.deepEqual([p.mode, p.score >= 65, p.label], ['ice', true, 'Good']);
   assert.equal(p.whyNotGo, "Ice fishing is never marked Go, because the app can't tell if ice is safe.");
 });
-const crappie = (...reports) => today(build({ weather: weather({ c: 18 }), dnr: dnr('MAC52', { fish: reports }) }), 'MAC52', 'crappie');
+const crappie = (...reports) => today(build({ weather: weather({ c: 18 }), dnr: dnr('DEL28', { fish: reports }) }), 'DEL28', 'crappie');
 test('the newer crappie report wins, and same-day ones are averaged', () => {
   assert.equal(crappie().score, 100);
   assert.equal(crappie(fish('BLC', 'Excellent', '2026-07-14'), fish('WHC', 'Slow', '2026-07-15')).score, 63);
@@ -515,7 +515,7 @@ test('the DNR rating is not one of the reasons', () => {
 test('reasons are the top three factors in plain words', () => {
   const texts = (c, code, speciesId, windowId) =>
     today(build({ weather: weather({ c }), rivers: null }), code, speciesId, windowId).reasons;
-  assert.deepEqual(texts(18, 'MAC52', 'crappie', 'dusk'), [
+  assert.deepEqual(texts(18, 'DEL28', 'crappie', 'dusk'), [
     { good: true, text: "Water in crappie's best range" },
     { good: true, text: 'Dusk is a feeding peak' },
     { good: true, text: 'Strong numbers here' }]);

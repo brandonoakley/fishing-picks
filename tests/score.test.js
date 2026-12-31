@@ -129,3 +129,16 @@ test('an averaged rating counts, and one that is not a number changes nothing', 
   assert.equal(s(40).score, 61);
   assert.equal(s(NaN).score, 82);
 });
+
+test('crappie score better at night than by day, but dusk is still best', () => {
+  const { light } = SPECIES.crappie;
+  assert.ok(light.dusk > light.night && light.night > light.dawn && light.dawn > light.day);
+});
+test('fish strength follows the old DNR ratings at six places', () => {
+  const strength = (code, id) => WATERS.find(w => w.code === code).fish[id];
+  assert.deepEqual([strength('RWR53', 'walleye'), strength('MAC52', 'walleye'), strength('MAC52', 'crappie'),
+    strength('IOW48', 'catfish'), strength('CEN53', 'bluegill'), strength('CEN53', 'bass')], [1, .85, .85, .85, .85, .85]);
+});
+test('warm-water walleye lures put live bait first', () => {
+  assert.match(lureFor('walleye', 24, 'dusk'), /^Nightcrawler/);
+});
