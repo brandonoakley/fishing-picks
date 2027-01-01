@@ -1,21 +1,6 @@
 {
-  "collected": "2026-12-31T18:48:24.163Z",
+  "collected": "2027-01-01T18:53:26.105Z",
   "waters": {
-    "RCR57": {
-      "ice": "None",
-      "ramp": "Useable",
-      "waterTempF": null,
-      "date": "2026-12-16",
-      "fish": [
-        {
-          "code": "WAE",
-          "name": "Walleye",
-          "rating": "Fair",
-          "comment": "Use a jig tipped with a soft plastic or minnow.",
-          "date": "2026-12-16"
-        }
-      ]
-    },
     "PLC57": {
       "ice": "None",
       "ramp": "Useable",
@@ -29,28 +14,6 @@
       "waterTempF": null,
       "date": "2026-12-16",
       "fish": []
-    },
-    "RIR52": {
-      "ice": "None",
-      "ramp": "Useable",
-      "waterTempF": null,
-      "date": "2026-12-16",
-      "fish": [
-        {
-          "code": "WAE",
-          "name": "Walleye",
-          "rating": "Fair",
-          "comment": "Use a jig tipped with a soft plastic or minnow.",
-          "date": "2026-12-16"
-        },
-        {
-          "code": "WHB",
-          "name": "White Bass",
-          "rating": "Fair",
-          "comment": "Use a jig tipped with a soft plastic or minnow.",
-          "date": "2026-12-16"
-        }
-      ]
     },
     "MAC52": {
       "ice": "Not Recommended",
@@ -85,21 +48,6 @@
           "rating": "Status Unsure",
           "comment": null,
           "date": null
-        }
-      ]
-    },
-    "RWR53": {
-      "ice": "None",
-      "ramp": "Useable",
-      "waterTempF": null,
-      "date": "2026-12-16",
-      "fish": [
-        {
-          "code": "WAE",
-          "name": "Walleye",
-          "rating": "Fair",
-          "comment": "Use a jig tipped with a soft plastic or minnow.",
-          "date": "2026-12-16"
         }
       ]
     },
